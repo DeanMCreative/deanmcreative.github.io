@@ -18,7 +18,7 @@ ol{list-style:none;padding:0}
 li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 li img{width:72px;height:72px;object-fit:cover;cursor:grab}
 li div{flex:1;min-width:0}
-li input{width:100%;box-sizing:border-box;margin-bottom:6px}
+li input,li textarea{width:100%;box-sizing:border-box;margin-bottom:6px;font:inherit}
 </style>
 <aside>
   <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
@@ -34,7 +34,7 @@ li input{width:100%;box-sizing:border-box;margin-bottom:6px}
 const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$('input[type=file]');
 let tiles=[],dirty=false,dragged=null;
 
-const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,text,size})=>({blob,src,w,h,text,size})),'*');
+const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,size})=>({blob,src,w,h,caption,text,size})),'*');
 
 // resize to web size; re-encoding also drops EXIF data such as GPS
 async function shrink(file){
@@ -70,7 +70,7 @@ async function add(files){
   for(const f of files){
     try{
       const t=await shrink(f);
-      fresh.push({...t,src:URL.createObjectURL(t.blob),text:'',size:'s'});
+      fresh.push({...t,src:URL.createObjectURL(t.blob),caption:'',text:'',size:'s'});
     }catch{failed.push(f.name)}
   }
   mix(fresh);
@@ -89,9 +89,10 @@ function move(from,to){
 function render(){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<img alt=""><div><input aria-label="Line of text" placeholder="Add a line"><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
-    const [img,text,size,up,down,del]=li.querySelectorAll('img,input,select,button');
-    img.src=t.src;text.value=t.text||'';size.value=t.size||'s';
+    li.innerHTML='<img alt=""><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
+    const [img,cap,text,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
+    img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';size.value=t.size||'s';
+    cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
     text.onchange=()=>{t.text=text.value;dirty=true;send()};
     size.onchange=()=>{t.size=size.value;dirty=true;send()};
     up.onclick=()=>move(i,i-1);
@@ -141,7 +142,7 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,text:t.text,size:t.size})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,size:t.size})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);

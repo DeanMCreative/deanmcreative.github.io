@@ -16,12 +16,15 @@ header a{color:inherit}
 #wall button:focus-visible{outline:3px solid #f29c38}
 #wall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 dialog{border:0;padding:0;background:none;color:#fff;text-align:center;max-width:95vw}
-dialog::backdrop{background:#05061aee}
-dialog img{max-width:95vw;max-height:82vh}
+dialog::backdrop{background:#000e}
+dialog h2{font-weight:400;font-size:18px;color:#f29c38;margin:10px 0 0}
+dialog p{max-width:60ch;margin:6px auto;white-space:pre-line}
+#wall span{position:absolute;left:0;right:0;bottom:0;padding:20px 8px 6px;background:linear-gradient(transparent,#000c);color:#fff;font:12px Georgia,Gelasio,serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog img{max-width:95vw;max-height:72vh}
 </style>
 <header><strong><span>dean moroney</span>_creative</strong><a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></header>
 <main id="wall"></main>
-<dialog><img alt=""><p></p></dialog>
+<dialog><img alt=""><h2></h2><p></p></dialog>
 <script>
 const wall=document.querySelector('#wall'),dlg=document.querySelector('dialog');
 let tiles=[],urls=[],width=0;
@@ -66,14 +69,21 @@ function layout(){
   wall.style.gridAutoRows=cw*1.25+'px';
   wall.replaceChildren(...placed.map(({t,x,y,w,h})=>{
     const b=document.createElement('button'),i=new Image();
-    i.loading='lazy';i.src=t.src;i.alt=t.text||'Photo';
+    i.loading='lazy';i.src=t.src;i.alt=t.text||(t.caption?'':'Photo');
     b.style.gridArea=`${y+1} / ${x+1} / span ${h} / span ${w}`;
     b.onclick=()=>{
       dlg.querySelector('img').src=t.src;
+      const h=dlg.querySelector('h2');
+      h.textContent=t.caption||'';h.hidden=!t.caption;
       dlg.querySelector('p').textContent=t.text||'';
       dlg.showModal();
     };
-    b.append(i);return b;
+    b.append(i);
+    if(t.caption){
+      const c=document.createElement('span');
+      c.textContent=t.caption;b.append(c);
+    }
+    return b;
   }));
 }
 dlg.onclick=()=>dlg.close();
