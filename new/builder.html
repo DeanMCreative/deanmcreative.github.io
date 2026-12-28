@@ -4,47 +4,68 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Wall builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Gelasio&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#15173a;--line:#c9c6da;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#171a3d;--ink:#f1eefa;--line:#454a80;color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;display:flex;flex-wrap:wrap}
-aside{flex:1 1 300px;height:100vh;overflow:auto;padding:12px;box-sizing:border-box;display:flex;flex-direction:column}
-#shuffle{align-self:flex-start}
-footer{margin-top:auto;padding-top:12px;text-align:center;font-size:11px;opacity:.65}
+:root{--bg:#161616;--field:#222;--line:#3a3a3a;--accent:#f29c38;color-scheme:dark}
+body{margin:0;background:var(--bg);color:#fff;font:15px Georgia,Gelasio,serif;display:flex;flex-wrap:wrap}
+aside{flex:1 1 300px;height:100vh;overflow:auto;padding:12px 12px 56px;box-sizing:border-box;display:flex;flex-direction:column}
 iframe{flex:3 1 360px;height:100vh;border:0;border-left:1px solid var(--line)}
-#drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:24px 12px;text-align:center}
-#drop input{max-width:100%;margin-top:8px}
-#token{width:100%;box-sizing:border-box;margin-bottom:6px;padding:6px}
-#publish{display:block;width:100%;margin-top:8px;padding:12px;font:inherit;font-weight:600;cursor:pointer}
+h1{font-weight:400;font-size:18px;margin:0 0 12px}
+h1 span{color:var(--accent)}
+button,input,textarea,select{font:inherit;color:#fff;background:var(--field);border:1px solid var(--line);border-radius:2px;padding:6px 8px}
+button,select{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent)}
+input[type=checkbox],input[type=range]{accent-color:var(--accent);padding:0}
+input[type=file]{background:none;border:0;max-width:100%;margin-top:8px}
+input::file-selector-button{font:inherit;color:#fff;background:var(--field);border:1px solid var(--line);padding:4px 8px;margin-right:8px}
+#drop{display:block;border:1px dashed var(--accent);padding:24px 12px;text-align:center}
+#token{width:100%;box-sizing:border-box;margin-bottom:6px}
+#publish{display:block;width:100%;margin-top:8px;padding:12px;background:var(--accent);border-color:var(--accent);color:#161616;font-weight:700}
+#publish:disabled{opacity:.5}
+#shuffle{align-self:flex-start}
+#stale{color:var(--accent)}
 ol{list-style:none;padding:0}
 li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0}
+li input,li textarea{width:100%;box-sizing:border-box;margin-bottom:6px}
 .pick{position:relative;width:110px;align-self:flex-start}
 .pick img{display:block;width:100%;cursor:crosshair;touch-action:none}
-.grip{cursor:grab;user-select:none}
 .pick i{position:absolute;width:12px;height:12px;margin:-8px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none}
-li div{flex:1;min-width:0}
-li input,li textarea{width:100%;box-sizing:border-box;margin-bottom:6px;font:inherit}
+.zoom{display:flex;align-items:center;gap:8px;margin-top:6px}
+.zoom input{flex:1;margin:0;background:none;border:0}
+.grip{cursor:grab;user-select:none}
+footer{margin-top:auto;padding-top:12px;text-align:center;font-size:11px;color:#999}
+#toggle{position:fixed;left:8px;bottom:8px;z-index:9;border-color:var(--accent)}
+.full aside{display:none}
+.full iframe{border:0}
 </style>
+<button id="toggle" type="button">Preview full width</button>
 <aside>
+  <h1><span>dean moroney</span>_creative</h1>
   <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
   <p><input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
   <label><input id="remember" type="checkbox"> Remember on this computer</label>
   <button id="publish">Publish</button></p>
   <p id="status" role="status">Loading what’s live…</p>
+  <p id="stale" role="alert" hidden>The preview is using an old index.html. Upload the latest one to the new folder, then reload.</p>
   <button id="shuffle">Shuffle sizes</button>
   <ol id="list"></ol>
-  <footer>v2.1, 28 December 2026</footer>
+  <footer>v2.4, 28 December 2026</footer>
 </aside>
-<iframe src="index.html?preview" title="Wall preview"></iframe>
+<iframe title="Wall preview"></iframe>
 <script>
 const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$('input[type=file]');
 let tiles=[],dirty=false,dragged=null;
+// fresh address each visit, so the preview is never a cached copy
+frame.src='index.html?preview&t='+Date.now();
 
-const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,size,fx,fy,zoom})=>({blob,src,w,h,caption,text,size,fx,fy,zoom})),'*');
+const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,link,label,size,fx,fy,zoom})=>({blob,src,w,h,caption,text,link,label,size,fx,fy,zoom})),'*');
 
 // resize to web size; re-encoding also drops EXIF data such as GPS
 async function shrink(file){
   const img=await createImageBitmap(file,{imageOrientation:'from-image'});
+  // GIFs go up untouched: redrawing one would freeze the animation
+  if(file.type==='image/gif')return {blob:file,w:img.width,h:img.height};
   const k=Math.min(1,1800/Math.max(img.width,img.height));
   const c=document.createElement('canvas');
   c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
@@ -76,13 +97,14 @@ async function add(files){
   for(const f of files){
     try{
       const t=await shrink(f);
-      fresh.push({...t,src:URL.createObjectURL(t.blob),caption:'',text:'',size:'s'});
+      fresh.push({...t,src:URL.createObjectURL(t.blob),caption:'',text:'',link:'',label:'',size:'s'});
     }catch{failed.push(f.name)}
   }
   mix(fresh);
   tiles.unshift(...fresh);
   dirty=dirty||fresh.length>0;
   if(failed.length)$('#status').textContent=`Couldn’t read ${failed.join(', ')}. Try a JPEG or PNG.`;
+  if(fresh.some(t=>t.blob.type==='image/gif'&&t.blob.size>5e6))$('#status').textContent='A GIF is over 5 MB and will load slowly.';
   render();
 }
 
@@ -95,10 +117,16 @@ function move(from,to){
 function render(){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label>Zoom<input type="range" min="1" max="2.5" step="0.05"></label></div>';
-    const [img,cap,text,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
-    img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';size.value=t.size||'s';
+    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label></div>';
+    const [img,cap,text,link,label,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
+    img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';link.value=t.link||'';label.value=t.label||'';size.value=t.size||'s';
     cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
+    link.onchange=()=>{
+      const u=link.value.trim();
+      t.link=link.value=!u||/^(https?:|mailto:|\/)/i.test(u)?u:'https://'+u;
+      dirty=true;send();
+    };
+    label.onchange=()=>{t.label=label.value;dirty=true;send()};
     text.onchange=()=>{t.text=text.value;dirty=true;send()};
     size.onchange=()=>{t.size=size.value;dirty=true;send()};
     up.onclick=()=>move(i,i-1);
@@ -127,6 +155,10 @@ function render(){
 }
 
 $('#shuffle').onclick=()=>{mix(tiles);dirty=true;render()};
+$('#toggle').onclick=e=>{
+  const full=document.body.classList.toggle('full');
+  e.target.textContent=full?'Back to builder':'Preview full width';
+};
 picker.onchange=()=>{add([...picker.files]);picker.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{
@@ -134,7 +166,12 @@ addEventListener('drop',e=>{
   if(dragged===null&&e.dataTransfer.files.length)add([...e.dataTransfer.files]);
   dragged=null;
 });
-addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='ready')send()});
+let current=false;
+addEventListener('message',e=>{
+  if(e.source!==frame.contentWindow||!String(e.data).startsWith('ready'))return;
+  current=e.data==='ready:2.4';$('#stale').hidden=current;send();
+});
+setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 
 // publishing: one commit holding new photos, removed photos and wall.json
@@ -162,7 +199,7 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,size:t.size,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',size:t.size,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);
