@@ -6,24 +6,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Gelasio&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
-body{margin:0;background:#000;color:#fff;font:15px Georgia,Gelasio,serif}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#161616;color:#fff;font:15px Georgia,Gelasio,serif}
 header strong{font-weight:400;font-size:15px}
 header strong span{color:#f29c38}
-header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:calc(3px + env(safe-area-inset-top,0px)) 6px 3px;background:#000;color:#fff;font-size:13px}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:calc(3px + env(safe-area-inset-top,0px)) 6px 3px;background:#161616;color:#fff;font-size:13px}
+footer{margin-top:auto;text-align:right;padding:10px 8px calc(8px + env(safe-area-inset-bottom,0px));font-size:10px;color:#999}
 header a{color:inherit}
 #wall{display:grid;gap:2px;padding:2px}
-#wall button{position:relative;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;background:none}
+#wall button{overflow:hidden;position:relative;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;background:none}
 #wall button:focus-visible{outline:3px solid #f29c38}
 #wall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 dialog{border:0;padding:0;background:none;color:#fff;text-align:center;max-width:95vw}
-dialog::backdrop{background:#000e}
+dialog::backdrop{background:#161616f2}
 dialog h2{font-weight:400;font-size:18px;color:#f29c38;margin:10px 0 0}
 dialog p{max-width:60ch;margin:6px auto;white-space:pre-line}
-#wall span{position:absolute;left:0;right:0;bottom:0;padding:20px 8px 6px;background:linear-gradient(transparent,#000c);color:#fff;font:12px Georgia,Gelasio,serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wall span{position:absolute;left:0;right:0;bottom:0;padding:20px 8px 6px;background:linear-gradient(transparent,#0009);color:#fff;font:12px Georgia,Gelasio,serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog img{max-width:95vw;max-height:72vh}
 </style>
-<header><strong><span>dean moroney</span>_creative</strong><a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></header>
+<header><strong><span>dean moroney</span>_creative</strong><span><a href="https://www.instagram.com/itsdeanmoroney" target="_blank" rel="noopener">Instagram</a> · <a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></span></header>
 <main id="wall"></main>
+<footer>© Copyright Dean Moroney 2026</footer>
 <dialog><img alt=""><h2></h2><p></p></dialog>
 <script>
 const wall=document.querySelector('#wall'),dlg=document.querySelector('dialog');
@@ -70,7 +72,8 @@ function layout(){
   wall.replaceChildren(...placed.map(({t,x,y,w,h})=>{
     const b=document.createElement('button'),i=new Image();
     i.loading='lazy';i.src=t.src;
-    i.style.objectPosition=`${t.fx??50}% ${t.fy??50}%`;i.alt=t.text||(t.caption?'':'Photo');
+    i.style.objectPosition=i.style.transformOrigin=`${t.fx??50}% ${t.fy??50}%`;
+    i.style.transform=`scale(${t.zoom||1})`;i.alt=t.text||(t.caption?'':'Photo');
     b.style.gridArea=`${y+1} / ${x+1} / span ${h} / span ${w}`;
     b.onclick=()=>{
       dlg.querySelector('img').src=t.src;
