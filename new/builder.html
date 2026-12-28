@@ -16,7 +16,9 @@ iframe{flex:3 1 360px;height:100vh;border:0;border-left:1px solid var(--line)}
 #publish{display:block;width:100%;margin-top:8px;padding:12px;font:inherit;font-weight:600;cursor:pointer}
 ol{list-style:none;padding:0}
 li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-li img{width:72px;height:72px;object-fit:cover;cursor:grab}
+.pick{position:relative;width:110px;align-self:flex-start}
+.pick img{display:block;width:100%;cursor:crosshair}
+.pick i{position:absolute;width:12px;height:12px;margin:-8px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none}
 li div{flex:1;min-width:0}
 li input,li textarea{width:100%;box-sizing:border-box;margin-bottom:6px;font:inherit}
 </style>
@@ -34,7 +36,7 @@ li input,li textarea{width:100%;box-sizing:border-box;margin-bottom:6px;font:inh
 const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$('input[type=file]');
 let tiles=[],dirty=false,dragged=null;
 
-const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,size})=>({blob,src,w,h,caption,text,size})),'*');
+const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,size,fx,fy})=>({blob,src,w,h,caption,text,size,fx,fy})),'*');
 
 // resize to web size; re-encoding also drops EXIF data such as GPS
 async function shrink(file){
@@ -89,7 +91,7 @@ function move(from,to){
 function render(){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<img alt=""><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
+    li.innerHTML='<span class="pick"><img alt="Click to set what stays in frame" title="Click to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
     const [img,cap,text,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
     img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';size.value=t.size||'s';
     cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
@@ -98,6 +100,15 @@ function render(){
     up.onclick=()=>move(i,i-1);
     down.onclick=()=>move(i,i+1);
     del.onclick=()=>{tiles.splice(i,1);dirty=true;render()};
+    const dot=li.querySelector('i');
+    const mark=()=>{dot.style.left=(t.fx??50)+'%';dot.style.top=(t.fy??50)+'%'};
+    mark();
+    img.onclick=e=>{
+      const r=img.getBoundingClientRect();
+      t.fx=Math.round((e.clientX-r.left)/r.width*100);
+      t.fy=Math.round((e.clientY-r.top)/r.height*100);
+      mark();dirty=true;send();
+    };
     img.ondragstart=()=>dragged=i;
     img.ondragend=()=>dragged=null;
     li.ondrop=()=>{if(dragged!==null)move(dragged,i)};
@@ -142,7 +153,7 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,size:t.size})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,size:t.size,fx:t.fx??50,fy:t.fy??50})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);

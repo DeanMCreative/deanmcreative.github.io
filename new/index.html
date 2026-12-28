@@ -69,7 +69,8 @@ function layout(){
   wall.style.gridAutoRows=cw*1.25+'px';
   wall.replaceChildren(...placed.map(({t,x,y,w,h})=>{
     const b=document.createElement('button'),i=new Image();
-    i.loading='lazy';i.src=t.src;i.alt=t.text||(t.caption?'':'Photo');
+    i.loading='lazy';i.src=t.src;
+    i.style.objectPosition=`${t.fx??50}% ${t.fy??50}%`;i.alt=t.text||(t.caption?'':'Photo');
     b.style.gridArea=`${y+1} / ${x+1} / span ${h} / span ${w}`;
     b.onclick=()=>{
       dlg.querySelector('img').src=t.src;
