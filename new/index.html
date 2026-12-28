@@ -3,57 +3,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dean Moroney · visual diary</title>
+<link href="https://fonts.googleapis.com/css2?family=Gelasio&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
-body{margin:0;background:#000;color:#fff;font:15px system-ui,sans-serif}
-header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#fff;color:#000}
+body{margin:0;background:#000;color:#fff;font:15px Georgia,Gelasio,serif}
+header strong{font-weight:400;font-size:15px}
+header strong span{color:#f29c38}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:calc(3px + env(safe-area-inset-top,0px)) 6px 3px;background:#000;color:#fff;font-size:13px}
 header a{color:inherit}
 #wall{display:grid;gap:2px;padding:2px}
 #wall button{position:relative;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;background:none}
-#wall button:focus-visible{outline:3px solid #ff3da5}
+#wall button:focus-visible{outline:3px solid #f29c38}
 #wall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 dialog{border:0;padding:0;background:none;color:#fff;text-align:center;max-width:95vw}
 dialog::backdrop{background:#05061aee}
 dialog img{max-width:95vw;max-height:82vh}
 </style>
-<header><strong>Dean Moroney</strong><a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></header>
+<header><strong><span>dean moroney</span>_creative</strong><a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></header>
 <main id="wall"></main>
 <dialog><img alt=""><p></p></dialog>
 <script>
 const wall=document.querySelector('#wall'),dlg=document.querySelector('dialog');
 let tiles=[],urls=[],width=0;
 
+// one unit is 4:5; landscape photos take two units across (8:5)
+function shape(t,cols){
+  const k=t.w>t.h*1.1?2:1;
+  let n={s:1,m:2,l:3}[t.size]||1;
+  while(n>1&&n*k>cols)n--;
+  return {k,n};
+}
+
 function layout(){
   width=wall.clientWidth;
   const gap=2,W=width-gap*2,cols=W>900?6:W>600?4:2;
-  const cw=(W-gap*(cols-1))/cols,row=cw/4;
-  const top=Array(cols).fill(0),last=Array(cols),placed=[];
-  // stretch the tile above a gap so the wall has no holes
-  const level=(from,to,y)=>{
-    for(let c=from;c<to;c++){
-      const p=last[c];
-      if(!p||top[c]>=y||!last.slice(p.x,p.x+p.w).every(q=>q===p))continue;
-      p.h+=y-top[c];
-      top.fill(y,p.x,p.x+p.w);
+  const cw=(W-gap*(cols-1))/cols;
+  const queue=tiles.slice(),used=[],placed=[];
+  const line=y=>used[y]||(used[y]=Array(cols).fill(false));
+  let y=0;
+  while(queue.length){
+    const x=line(y).indexOf(false);
+    if(x<0){y++;continue}
+    let free=1;while(x+free<cols&&!line(y)[x+free])free++;
+    // take the next photo that fits, otherwise shrink one into the gap
+    let i=queue.slice(0,6).findIndex(t=>{const {k,n}=shape(t,cols);return k*n<=free});
+    let fits=i>=0;
+    if(!fits){
+      i=0;
+      if(shape(queue[0],cols).k>free)i=Math.max(0,queue.findIndex(t=>shape(t,cols).k===1));
     }
-  };
-  for(const t of tiles){
-    const r=Math.min(1.8,Math.max(.6,t.w/t.h));
-    const w=t.size==='l'?Math.min(cols,4):t.size==='m'&&(cols>2||r>1.2)?2:1;
-    let x=0,y=0,best=Infinity;
-    for(let c=0;c+w<=cols;c++){
-      const part=top.slice(c,c+w),m=Math.max(...part);
-      const score=m+part.reduce((a,v)=>a+m-v,0);
-      if(score<best){best=score;x=c;y=m}
+    const {k,n}=shape(queue[i],cols);
+    let w=k*n,h=n;
+    if(!fits){
+      const m=Math.min(n,Math.floor(free/k));
+      w=m?m*k:1;h=m||1;
     }
-    level(x,x+w,y);
-    const px=w*cw+(w-1)*gap;
-    const p={t,x,y,w,h:Math.max(2,Math.round((px/r+gap)/(row+gap)))};
-    top.fill(y+p.h,x,x+w);last.fill(p,x,x+w);placed.push(p);
+    const [t]=queue.splice(i,1);
+    for(let r=y;r<y+h;r++)line(r).fill(true,x,x+w);
+    placed.push({t,x,y,w,h});
   }
-  level(0,cols,Math.max(...top));
   wall.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
-  wall.style.gridAutoRows=row+'px';
+  wall.style.gridAutoRows=cw*1.25+'px';
   wall.replaceChildren(...placed.map(({t,x,y,w,h})=>{
     const b=document.createElement('button'),i=new Image();
     i.loading='lazy';i.src=t.src;i.alt=t.text||'Photo';

@@ -12,6 +12,8 @@ aside{flex:1 1 300px;height:100vh;overflow:auto;padding:12px;box-sizing:border-b
 iframe{flex:3 1 360px;height:100vh;border:0;border-left:1px solid var(--line)}
 #drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:24px 12px;text-align:center}
 #drop input{max-width:100%;margin-top:8px}
+#token{width:100%;box-sizing:border-box;margin-bottom:6px;padding:6px}
+#publish{display:block;width:100%;margin-top:8px;padding:12px;font:inherit;font-weight:600;cursor:pointer}
 ol{list-style:none;padding:0}
 li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 li img{width:72px;height:72px;object-fit:cover;cursor:grab}
@@ -20,7 +22,11 @@ li input{width:100%;box-sizing:border-box;margin-bottom:6px}
 </style>
 <aside>
   <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
-  <p id="status" role="status">Preview only. Nothing is saved until the Publish button arrives in step 2.</p>
+  <p><input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
+  <label><input id="remember" type="checkbox"> Remember on this computer</label>
+  <button id="publish">Publish</button></p>
+  <p id="status" role="status">Loading what’s live…</p>
+  <button id="shuffle">Shuffle sizes</button>
   <ol id="list"></ol>
 </aside>
 <iframe src="index.html?preview" title="Wall preview"></iframe>
@@ -48,6 +54,17 @@ async function shrink(file){
   return {blob,w:c.width,h:c.height};
 }
 
+// random sizes: mostly normal, never two large in a row, huge kept well apart
+function mix(arr){
+  let plain=1,sinceHuge=3;
+  for(const t of arr){
+    const r=Math.random();
+    t.size=!plain?'s':sinceHuge>6&&r<.3?'l':r<.35?'m':'s';
+    plain=t.size==='s'?plain+1:0;
+    sinceHuge=t.size==='l'?0:sinceHuge+1;
+  }
+}
+
 async function add(files){
   const fresh=[],failed=[];
   for(const f of files){
@@ -56,6 +73,7 @@ async function add(files){
       fresh.push({...t,src:URL.createObjectURL(t.blob),text:'',size:'s'});
     }catch{failed.push(f.name)}
   }
+  mix(fresh);
   tiles.unshift(...fresh);
   dirty=dirty||fresh.length>0;
   if(failed.length)$('#status').textContent=`Couldn’t read ${failed.join(', ')}. Try a JPEG or PNG.`;
@@ -71,7 +89,7 @@ function move(from,to){
 function render(){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<img alt=""><div><input aria-label="Line of text" placeholder="Add a line"><select aria-label="Size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
+    li.innerHTML='<img alt=""><div><input aria-label="Line of text" placeholder="Add a line"><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
     const [img,text,size,up,down,del]=li.querySelectorAll('img,input,select,button');
     img.src=t.src;text.value=t.text||'';size.value=t.size||'s';
     text.onchange=()=>{t.text=text.value;dirty=true;send()};
@@ -87,6 +105,7 @@ function render(){
   send();
 }
 
+$('#shuffle').onclick=()=>{mix(tiles);dirty=true;render()};
 picker.onchange=()=>{add([...picker.files]);picker.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{
@@ -96,6 +115,90 @@ addEventListener('drop',e=>{
 });
 addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='ready')send()});
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
-fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(live=>{tiles.push(...live);render()}).catch(()=>{});
+
+// publishing: one commit holding new photos, removed photos and wall.json
+const API='https://api.github.com/repos/DeanMCreative/deanmcreative.github.io',BRANCH='master';
+const DIR=location.protocol==='file:'?'new/':location.pathname.replace(/[^/]*$/,'').slice(1);
+const tokenBox=$('#token'),remember=$('#remember'),note=$('#status'),button=$('#publish');
+let loaded=null,loading=false;
+
+const store=()=>{try{
+  if(remember.checked)localStorage.setItem('wallToken',tokenBox.value.trim());
+  else localStorage.removeItem('wallToken');
+}catch{}};
+try{tokenBox.value=localStorage.getItem('wallToken')||'';remember.checked=!!tokenBox.value}catch{}
+
+async function gh(path,{method='GET',body,raw}={}){
+  const key=tokenBox.value.trim();
+  const headers={Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'};
+  if(key)headers.Authorization='Bearer '+key;
+  const r=await fetch(API+path,{method,headers,cache:'no-store',body:body&&JSON.stringify(body)});
+  if(!r.ok){
+    const info=await r.json().catch(()=>({}));
+    throw Object.assign(new Error(`GitHub ${r.status}: ${info.message||r.statusText}`),{status:r.status});
+  }
+  return raw?r.text():r.json();
+}
+const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
+  .catch(e=>{if(e.status===404)return '[]';throw e});
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,text:t.text,size:t.size})),null,1)+'\n';
+const base64=blob=>new Promise((res,rej)=>{
+  const f=new FileReader();
+  f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);
+});
+
+async function load(){
+  if(loading||loaded!==null)return;
+  loading=true;
+  try{
+    const text=await readWall(BRANCH);
+    tiles.push(...JSON.parse(text));loaded=text;render();
+    note.textContent='Ready.';
+  }catch(e){note.textContent=`Couldn’t load the live wall (${e.message}).`}
+  loading=false;
+}
+
+async function publish(){
+  if(!tokenBox.value.trim()){note.textContent='Paste your GitHub token first.';tokenBox.focus();return}
+  if(loaded===null){await load();if(loaded===null)return}
+  button.disabled=true;
+  const snap=tiles.slice(),paths=new Map(),tree=[];
+  const file=(path,extra)=>tree.push({path:DIR+path,mode:'100644',type:'blob',...extra});
+  try{
+    note.textContent='Checking the live wall…';
+    const head=(await gh(`/git/ref/heads/${BRANCH}`)).object.sha;
+    const live=await readWall(head);
+    if(live!==loaded)throw new Error('the live wall changed since you opened this page. Reload and try again');
+    const fresh=snap.filter(t=>t.blob&&!t.path);
+    for(const [i,t] of fresh.entries()){
+      note.textContent=`Uploading photo ${i+1} of ${fresh.length}…`;
+      const {sha}=await gh('/git/blobs',{method:'POST',body:{content:await base64(t.blob),encoding:'base64'}});
+      const path=`images/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}.${t.blob.type.split('/')[1]}`;
+      file(path,{sha});paths.set(t,path);
+    }
+    const json=serialise(snap.map(t=>paths.has(t)?{...t,path:paths.get(t)}:t));
+    if(json===live){note.textContent='Nothing new to publish.'}
+    else{
+      const keep=new Set(JSON.parse(json).map(t=>t.src));
+      for(const {src} of JSON.parse(live))
+        if(src.startsWith('images/')&&!keep.has(src))file(src,{sha:null});
+      file('wall.json',{content:json});
+      note.textContent='Saving…';
+      const base=await gh(`/git/commits/${head}`);
+      const made=await gh('/git/trees',{method:'POST',body:{base_tree:base.tree.sha,tree}});
+      const commit=await gh('/git/commits',{method:'POST',body:{message:'Update the wall',tree:made.sha,parents:[head]}});
+      await gh(`/git/refs/heads/${BRANCH}`,{method:'PATCH',body:{sha:commit.sha}});
+      paths.forEach((path,t)=>t.path=path);
+      loaded=json;dirty=serialise(tiles)!==json;store();
+      note.textContent='Published. Give it a few minutes to show on your site.';
+    }
+  }catch(e){note.textContent=`Not published: ${e.message}.`}
+  button.disabled=false;
+}
+
+button.onclick=publish;
+remember.onchange=store;
+tokenBox.onchange=()=>{store();load()};
+load();
 </script>
 </html>
