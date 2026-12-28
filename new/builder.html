@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-NZ">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wall builder</title>
+<style>
+:root{--bg:#fff;--ink:#15173a;--line:#c9c6da;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#171a3d;--ink:#f1eefa;--line:#454a80;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;display:flex;flex-wrap:wrap}
+aside{flex:1 1 300px;height:100vh;overflow:auto;padding:12px;box-sizing:border-box}
+iframe{flex:3 1 360px;height:100vh;border:0;border-left:1px solid var(--line)}
+#drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:24px 12px;text-align:center}
+#drop input{max-width:100%;margin-top:8px}
+ol{list-style:none;padding:0}
+li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+li img{width:72px;height:72px;object-fit:cover;cursor:grab}
+li div{flex:1;min-width:0}
+li input{width:100%;box-sizing:border-box;margin-bottom:6px}
+</style>
+<aside>
+  <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
+  <p id="status" role="status">Preview only. Nothing is saved until the Publish button arrives in step 2.</p>
+  <ol id="list"></ol>
+</aside>
+<iframe src="index.html?preview" title="Wall preview"></iframe>
+<script>
+const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$('input[type=file]');
+let tiles=[],dirty=false,dragged=null;
+
+const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,text,size})=>({blob,src,w,h,text,size})),'*');
+
+// resize to web size; re-encoding also drops EXIF data such as GPS
+async function shrink(file){
+  const img=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const k=Math.min(1,1800/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const g=c.getContext('2d');
+  g.drawImage(img,0,0,c.width,c.height);
+  const encode=type=>new Promise(res=>c.toBlob(res,type,.82));
+  let blob=await encode('image/webp');
+  if(blob.type!=='image/webp'){
+    g.globalCompositeOperation='destination-over';
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    blob=await encode('image/jpeg');
+  }
+  return {blob,w:c.width,h:c.height};
+}
+
+async function add(files){
+  const fresh=[],failed=[];
+  for(const f of files){
+    try{
+      const t=await shrink(f);
+      fresh.push({...t,src:URL.createObjectURL(t.blob),text:'',size:'s'});
+    }catch{failed.push(f.name)}
+  }
+  tiles.unshift(...fresh);
+  dirty=dirty||fresh.length>0;
+  if(failed.length)$('#status').textContent=`Couldn’t read ${failed.join(', ')}. Try a JPEG or PNG.`;
+  render();
+}
+
+function move(from,to){
+  if(to<0||to>=tiles.length)return;
+  tiles.splice(to,0,...tiles.splice(from,1));
+  dirty=true;render();
+}
+
+function render(){
+  list.replaceChildren(...tiles.map((t,i)=>{
+    const li=document.createElement('li');
+    li.innerHTML='<img alt=""><div><input aria-label="Line of text" placeholder="Add a line"><select aria-label="Size"><option value="s">Small</option><option value="m">Medium</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button></div>';
+    const [img,text,size,up,down,del]=li.querySelectorAll('img,input,select,button');
+    img.src=t.src;text.value=t.text||'';size.value=t.size||'s';
+    text.onchange=()=>{t.text=text.value;dirty=true;send()};
+    size.onchange=()=>{t.size=size.value;dirty=true;send()};
+    up.onclick=()=>move(i,i-1);
+    down.onclick=()=>move(i,i+1);
+    del.onclick=()=>{tiles.splice(i,1);dirty=true;render()};
+    img.ondragstart=()=>dragged=i;
+    img.ondragend=()=>dragged=null;
+    li.ondrop=()=>{if(dragged!==null)move(dragged,i)};
+    return li;
+  }));
+  send();
+}
+
+picker.onchange=()=>{add([...picker.files]);picker.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{
+  e.preventDefault();
+  if(dragged===null&&e.dataTransfer.files.length)add([...e.dataTransfer.files]);
+  dragged=null;
+});
+addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='ready')send()});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(live=>{tiles.push(...live);render()}).catch(()=>{});
+</script>
+</html>
