@@ -86,7 +86,7 @@ li.after::after{bottom:-2px}
 const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$('input[type=file]');
 let tiles=[],dirty=false,dragged=null;
 // fresh address each visit, so the preview is never a cached copy
-frame.src='../index.html?preview&t='+Date.now();
+frame.src='index.html?preview&t='+Date.now();
 let sel=null,grid=true;
 try{grid=localStorage.getItem('wallView')!=='list'}catch{}
 function select(t){sel=t;render(true);list.querySelector('.sel')?.scrollIntoView({block:'center'})}
@@ -260,7 +260,7 @@ addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.p
 
 // publishing: one commit holding new photos, removed photos and wall.json
 const API='https://api.github.com/repos/DeanMCreative/deanmcreative.github.io',BRANCH='master';
-const DIR=location.protocol==='file:'?'new/':location.pathname.replace(/[^/]*$/,'').slice(1);
+const DIR=location.protocol==='file:'?'':location.pathname.replace(/[^/]*$/,'').slice(1);
 const tokenBox=$('#token'),remember=$('#remember'),note=$('#status'),button=$('#publish');
 let loaded=null,loading=false;
 
