@@ -54,6 +54,13 @@ ol.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gr
 .grid li:not(.sel) img{aspect-ratio:1;object-fit:cover;cursor:pointer;touch-action:auto}
 ol:not(.grid) .done{display:none}
 .done{margin-top:8px}
+#list li{position:relative}
+li.before::after,li.after::after{content:'';position:absolute;left:0;right:0;height:3px;background:var(--accent);z-index:1;pointer-events:none}
+li.before::after{top:-2px}
+li.after::after{bottom:-2px}
+.grid li:not(.sel).before::after,.grid li:not(.sel).after::after{top:0;bottom:0;height:auto;width:4px;right:auto}
+.grid li:not(.sel).before::after{left:-4px}
+.grid li:not(.sel).after::after{left:auto;right:-4px}
 </style>
 <button id="toggle" type="button">Preview full width</button>
 <aside>
@@ -69,7 +76,7 @@ ol:not(.grid) .done{display:none}
   <button id="shuffle">Shuffle sizes</button>
   <button id="view">List view</button>
   <ol id="list"></ol>
-  <footer>v3.1, 29 December 2026</footer>
+  <footer>v3.2, 29 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -198,6 +205,9 @@ function render(quiet){
     }
     // keep text that is still being typed
     li.oninput=()=>{t.caption=cap.value;t.text=text.value;t.label=label.value;dirty=true;$('#unsaved').hidden=false;save()};
+    // a line shows where the dragged photo will land
+    li.ondragover=()=>{if(dragged!==null&&dragged!==i)li.classList.add(dragged<i?'after':'before')};
+    li.ondragleave=e=>{if(!li.contains(e.relatedTarget))li.classList.remove('before','after')};
     li.ondrop=()=>{if(dragged!==null)move(dragged,i)};
     return li;
   }));
