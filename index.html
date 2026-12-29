@@ -101,7 +101,7 @@ function layout(){
   const cw=(W-gap*(cols-1))/cols;
   const queue=tiles.slice(),used=[],placed=[];
   const line=y=>used[y]||(used[y]=Array(cols).fill(false));
-  let y=0,large=0;
+  let y=0,right=true;
   while(queue.length){
     const x=line(y).indexOf(false);
     if(x<0){y++;continue}
@@ -120,8 +120,10 @@ function layout(){
       w=m?m*k:1;h=m||1;
     }
     const [t]=queue.splice(i,1);
-    // large images take turns: left, then right
-    const px=h>1&&w<free&&large++%2?x+free-w:x;
+    // large landscapes go opposite the previous one, wherever that one ended up
+    const wide=k===2&&h>1&&w<cols;
+    const px=wide&&!right?x+free-w:x;
+    if(wide)right=px+w/2>cols/2;
     for(let r=y;r<y+h;r++)line(r).fill(true,px,px+w);
     placed.push({t,x:px,y,w,h});
   }
@@ -346,7 +348,7 @@ if(location.search.startsWith('?preview')&&parent!==window){
     }));
   });
   for(const n of ['dragover','drop'])addEventListener(n,e=>e.preventDefault());
-  parent.postMessage('ready:3.11','*');
+  parent.postMessage('ready:3.12','*');
 }else{
   fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(show);
 }
