@@ -79,7 +79,7 @@ li.after::after{bottom:-2px}
   <button id="shuffle">Shuffle sizes</button>
   <button id="view">List view</button>
   <ol id="list"></ol>
-  <footer>v3.12, 30 December 2026</footer>
+  <footer>v3.13, 30 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -253,7 +253,7 @@ addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
   if(!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:3.12';$('#stale').hidden=current;send();
+  current=e.data==='ready:3.13';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});
