@@ -10,7 +10,8 @@
   "label": "",
   "video": "",
   "tags": "polarisradio, photography",
-  "size": "s",
+  "size": "m",
+  "shape": "tall",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -112,6 +113,23 @@
   "zoom": 1
  },
  {
+  "src": "images/my8hh6st-41jjw.webp",
+  "thumb": "images/my8hh7ub-ndqhz.webp",
+  "w": 1800,
+  "h": 1200,
+  "caption": "polarisradio @ paisley stage",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "polarisradio",
+  "size": "m",
+  "shape": "tall",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my812gx4-vtmde.webp",
   "thumb": "images/my812hhw-a1bu4.webp",
   "w": 1800,
@@ -138,7 +156,7 @@
   "label": "",
   "video": "",
   "tags": "exploration, photography",
-  "size": "s",
+  "size": "m",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -155,6 +173,22 @@
   "video": "",
   "tags": "artwork",
   "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my8hh8mv-ag9nk.webp",
+  "thumb": "images/my8hh9cd-n9g3k.webp",
+  "w": 1800,
+  "h": 1200,
+  "caption": "polarisradio & aidan verity",
+  "text": "live & Valhalla",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "polarisradio",
+  "size": "m",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -203,22 +237,6 @@
   "video": "https://youtu.be/x-mcNTAw9Xw",
   "tags": "design",
   "size": "s",
-  "fx": 50,
-  "fy": 50,
-  "zoom": 1
- },
- {
-  "src": "images/my85km83-mkdth.webp",
-  "thumb": "images/my85kmxp-eelq6.webp",
-  "w": 1286,
-  "h": 1800,
-  "caption": "ATR 72-600 (ZK-MVA)",
-  "text": "21/11/26, Palmerston North Airport",
-  "link": "",
-  "label": "",
-  "video": "",
-  "tags": "aviation, photography",
-  "size": "m",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -304,6 +322,22 @@
   "zoom": 1
  },
  {
+  "src": "images/my8hhams-wdmq3.webp",
+  "thumb": "images/my8hhbmx-se30h.webp",
+  "w": 1350,
+  "h": 900,
+  "caption": "polarisradio live @ moon",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "polarisradio",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my852x5p-zdmgj.webp",
   "thumb": "images/my852xzu-0m615.webp",
   "w": 1240,
@@ -347,6 +381,22 @@
   "video": "",
   "tags": "design",
   "size": "l",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my85km83-mkdth.webp",
+  "thumb": "images/my85kmxp-eelq6.webp",
+  "w": 1286,
+  "h": 1800,
+  "caption": "ATR 72-600 (ZK-MVA)",
+  "text": "21/11/26, Palmerston North Airport",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "aviation, photography",
+  "size": "m",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -496,6 +546,22 @@
   "zoom": 1
  },
  {
+  "src": "images/my8hhcnt-n8s8v.webp",
+  "thumb": "images/my8hhdg9-8p4qd.webp",
+  "w": 1512,
+  "h": 1080,
+  "caption": "polarisradio live @ armageddon",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "polarisradio",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my8533r2-4kmv1.webp",
   "thumb": "images/my8534et-ps0pr.webp",
   "w": 1800,
@@ -618,6 +684,22 @@
   "label": "",
   "video": "",
   "tags": "design",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my8hheee-9hvwg.webp",
+  "thumb": "images/my8hhffe-93xo6.webp",
+  "w": 1800,
+  "h": 1200,
+  "caption": "polarisradio @ paisley stage",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "polarisradio",
   "size": "s",
   "fx": 50,
   "fy": 50,
@@ -1099,8 +1181,9 @@
   "video": "",
   "tags": "",
   "size": "m",
-  "fx": 50,
-  "fy": 50,
+  "shape": "tall",
+  "fx": 87,
+  "fy": 51,
   "zoom": 1
  }
 ]
