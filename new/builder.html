@@ -8,9 +8,9 @@
 <style>
 :root{--bg:#161616;--field:#222;--line:#3a3a3a;--accent:#f29c38;color-scheme:dark}
 body{margin:0;background:var(--bg);color:#fff;font:15px Georgia,Gelasio,serif;display:flex;flex-wrap:wrap}
-aside{flex:1 1 300px;height:100vh;overflow:auto;padding:12px 12px 56px;box-sizing:border-box;display:flex;flex-direction:column}
+aside{flex:1 1 300px;height:100vh;overflow:auto;padding:0 12px 56px;box-sizing:border-box;display:flex;flex-direction:column}
 iframe{flex:3 1 360px;height:100vh;border:0;border-left:1px solid var(--line)}
-h1{font-weight:400;font-size:18px;margin:0 0 12px}
+h1{font-weight:400;font-size:18px;margin:12px 0}
 h1 span{color:var(--accent)}
 button,input,textarea,select{font:inherit;color:#fff;background:var(--field);border:1px solid var(--line);border-radius:2px;padding:6px 8px}
 button,select{cursor:pointer}
@@ -38,19 +38,38 @@ footer{margin-top:auto;padding-top:12px;text-align:center;font-size:11px;color:#
 #toggle{position:fixed;left:8px;bottom:8px;z-index:9;border-color:var(--accent)}
 .full aside{display:none}
 .full iframe{border:0}
+#bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+#bar #publish{margin:0}
+#bar p{margin:6px 0 0;font-size:13px}
+#unsaved{color:var(--accent)}
+details{margin:10px 0}
+summary{cursor:pointer;margin-bottom:6px}
+#view{align-self:flex-start;margin-top:6px}
+ol.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));grid-auto-flow:row dense;gap:4px}
+.grid li{padding:0;border:0}
+.grid li.sel{grid-column:1/-1;padding:8px;border:1px solid var(--accent)}
+.grid li:not(.sel){display:block}
+.grid li:not(.sel) div,.grid li:not(.sel) i{display:none}
+.grid li:not(.sel) .pick{display:block;width:auto}
+.grid li:not(.sel) img{aspect-ratio:1;object-fit:cover;cursor:pointer;touch-action:auto}
+ol:not(.grid) .done{display:none}
+.done{margin-top:8px}
 </style>
 <button id="toggle" type="button">Preview full width</button>
 <aside>
   <h1><span>dean moroney</span>_creative</h1>
   <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
-  <p><input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
-  <label><input id="remember" type="checkbox"> Remember on this computer</label>
-  <button id="publish">Publish</button></p>
-  <p id="status" role="status">Loading what’s live…</p>
+  <div id="bar"><button id="publish">Publish</button>
+    <p id="status" role="status">Loading what’s live…</p>
+    <p id="unsaved" hidden>Unsaved changes, kept as a draft here. <button id="discard">Discard</button></p></div>
+  <details id="key" open><summary>GitHub token</summary>
+    <input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
+    <label><input id="remember" type="checkbox"> Remember on this computer</label></details>
   <p id="stale" role="alert" hidden>The preview is using an old index.html. Upload the latest one to the new folder, then reload.</p>
   <button id="shuffle">Shuffle sizes</button>
+  <button id="view">List view</button>
   <ol id="list"></ol>
-  <footer>v2.4, 28 December 2026</footer>
+  <footer>v3.1, 29 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -58,8 +77,26 @@ const $=s=>document.querySelector(s),list=$('#list'),frame=$('iframe'),picker=$(
 let tiles=[],dirty=false,dragged=null;
 // fresh address each visit, so the preview is never a cached copy
 frame.src='index.html?preview&t='+Date.now();
+let sel=null,grid=true;
+try{grid=localStorage.getItem('wallView')!=='list'}catch{}
+function select(t){sel=t;render(true);list.querySelector('.sel')?.scrollIntoView({block:'center'})}
+const showView=()=>{list.className=grid?'grid':'';$('#view').textContent=grid?'List view':'Grid view'};
+$('#view').onclick=()=>{grid=!grid;try{localStorage.setItem('wallView',grid?'grid':'list')}catch{}showView();render(true)};
+showView();
 
-const send=()=>frame.contentWindow.postMessage(tiles.map(({blob,src,w,h,caption,text,link,label,size,fx,fy,zoom})=>({blob,src,w,h,caption,text,link,label,size,fx,fy,zoom})),'*');
+const send=()=>{$('#unsaved').hidden=!dirty;if(dirty)save();
+  frame.contentWindow.postMessage(tiles.map(({blob,src,thumb,w,h,caption,text,link,label,size,fx,fy,zoom})=>({blob,src,thumb:blob?'':thumb,w,h,caption,text,link,label,size,fx,fy,zoom})),'*')};
+
+const SMALL=1200;
+// a smaller copy for the wall; null if the picture is already small
+function smaller(img,type){
+  const k=SMALL/Math.max(img.width,img.height);
+  if(k>=1)return null;
+  const c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(res=>c.toBlob(res,type,.8));
+}
 
 // resize to web size; re-encoding also drops EXIF data such as GPS
 async function shrink(file){
@@ -78,7 +115,7 @@ async function shrink(file){
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
     blob=await encode('image/jpeg');
   }
-  return {blob,w:c.width,h:c.height};
+  return {blob,small:await smaller(c,blob.type),w:c.width,h:c.height};
 }
 
 // random sizes: mostly normal, never two large in a row, huge kept well apart
@@ -114,10 +151,10 @@ function move(from,to){
   dirty=true;render();
 }
 
-function render(){
+function render(quiet){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label></div>';
+    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label><button class="done">Done</button></div>';
     const [img,cap,text,link,label,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
     img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';link.value=t.link||'';label.value=t.label||'';size.value=t.size||'s';
     cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
@@ -148,10 +185,23 @@ function render(){
     grip.ondragend=()=>dragged=null;
     zoom.value=t.zoom||1;
     zoom.onchange=()=>{t.zoom=+zoom.value;dirty=true;send()};
+    if(sel===t)li.className='sel';
+    li.querySelector('.done').onclick=()=>{sel=null;render(true)};
+    if(grid&&sel!==t){
+      // small thumbnail: click to edit, drag to reorder
+      img.onpointerdown=img.onpointermove=img.onpointerup=null;
+      img.draggable=true;img.tabIndex=0;img.alt=img.title=t.caption||'Edit photo';
+      img.onclick=()=>select(t);
+      img.onkeydown=e=>{if(e.key==='Enter')select(t)};
+      img.ondragstart=()=>dragged=i;
+      img.ondragend=()=>dragged=null;
+    }
+    // keep text that is still being typed
+    li.oninput=()=>{t.caption=cap.value;t.text=text.value;t.label=label.value;dirty=true;$('#unsaved').hidden=false;save()};
     li.ondrop=()=>{if(dragged!==null)move(dragged,i)};
     return li;
   }));
-  send();
+  if(!quiet)send();
 }
 
 $('#shuffle').onclick=()=>{mix(tiles);dirty=true;render()};
@@ -168,11 +218,13 @@ addEventListener('drop',e=>{
 });
 let current=false;
 addEventListener('message',e=>{
-  if(e.source!==frame.contentWindow||!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:2.4';$('#stale').hidden=current;send();
+  if(e.source!==frame.contentWindow)return;
+  if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
+  if(!String(e.data).startsWith('ready'))return;
+  current=e.data==='ready:3.0';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
-addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});
 
 // publishing: one commit holding new photos, removed photos and wall.json
 const API='https://api.github.com/repos/DeanMCreative/deanmcreative.github.io',BRANCH='master';
@@ -185,6 +237,7 @@ const store=()=>{try{
   else localStorage.removeItem('wallToken');
 }catch{}};
 try{tokenBox.value=localStorage.getItem('wallToken')||'';remember.checked=!!tokenBox.value}catch{}
+$('#key').open=!tokenBox.value;
 
 async function gh(path,{method='GET',body,raw}={}){
   const key=tokenBox.value.trim();
@@ -199,28 +252,69 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',size:t.size,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,thumb:t.thumb||'',w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',size:t.size,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);
 });
+
+// drafts: unpublished work stays in this browser until it is published
+let restored=false,timer=null,saveFailed=false;
+const KEY=DIR||'root';
+const dbOpen=new Promise((res,rej)=>{
+  const r=indexedDB.open('wall-builder',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('draft');
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+});
+dbOpen.catch(()=>{});
+const draftDB=async(mode,run)=>{
+  const db=await dbOpen;
+  return new Promise((res,rej)=>{
+    const tx=db.transaction('draft',mode),q=run(tx.objectStore('draft'));
+    tx.oncomplete=()=>res(q.result);tx.onabort=()=>rej(tx.error);
+  });
+};
+function save(){
+  if(!restored)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>draftDB('readwrite',s=>s.put({base:loaded,tiles},KEY))
+    .then(()=>{timer=null;saveFailed=false})
+    .catch(()=>{saveFailed=true;note.textContent='Couldn’t save the draft, so publish before closing.'}),300);
+}
+const dropDraft=()=>{clearTimeout(timer);timer=null;return draftDB('readwrite',s=>s.delete(KEY)).catch(()=>{})};
+$('#discard').onclick=async()=>{
+  if(!confirm('Discard all unpublished changes?'))return;
+  restored=false;dirty=false;
+  await dropDraft();location.reload();
+};
 
 async function load(){
   if(loading||loaded!==null)return;
   loading=true;
   try{
     const text=await readWall(BRANCH);
-    tiles.push(...JSON.parse(text));loaded=text;render();
-    note.textContent='Ready.';
+    const draft=await draftDB('readonly',s=>s.get(KEY)).catch(()=>null);
+    let items=JSON.parse(text),message='Ready.';
+    if(draft){
+      const same=draft.base===text,fresh=draft.tiles.filter(t=>t.blob&&!t.path);
+      if(same||fresh.length){
+        items=same?draft.tiles:[...fresh,...items];
+        for(const t of items)if(t.blob)t.src=URL.createObjectURL(t.blob);
+        dirty=true;
+        message=same?'Draft restored.':'The live wall has changed, so only your unpublished photos were restored.';
+      }else await dropDraft();
+    }
+    tiles.push(...items);loaded=text;restored=true;render();
+    note.textContent=message;
   }catch(e){note.textContent=`Couldn’t load the live wall (${e.message}).`}
   loading=false;
 }
 
 async function publish(){
-  if(!tokenBox.value.trim()){note.textContent='Paste your GitHub token first.';tokenBox.focus();return}
+  if(!tokenBox.value.trim()){note.textContent='Paste your GitHub token first.';$('#key').open=true;tokenBox.focus();return}
   if(loaded===null){await load();if(loaded===null)return}
   button.disabled=true;
-  const snap=tiles.slice(),paths=new Map(),tree=[];
+  const snap=tiles.slice(),paths=new Map(),thumbs=new Map(),tree=[];
   const file=(path,extra)=>tree.push({path:DIR+path,mode:'100644',type:'blob',...extra});
   try{
     note.textContent='Checking the live wall…';
@@ -228,18 +322,31 @@ async function publish(){
     const live=await readWall(head);
     if(live!==loaded)throw new Error('the live wall changed since you opened this page. Reload and try again');
     const fresh=snap.filter(t=>t.blob&&!t.path);
+    const upload=async blob=>{
+      const {sha}=await gh('/git/blobs',{method:'POST',body:{content:await base64(blob),encoding:'base64'}});
+      const path=`images/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}.${blob.type.split('/')[1]}`;
+      file(path,{sha});return path;
+    };
     for(const [i,t] of fresh.entries()){
       note.textContent=`Uploading photo ${i+1} of ${fresh.length}…`;
-      const {sha}=await gh('/git/blobs',{method:'POST',body:{content:await base64(t.blob),encoding:'base64'}});
-      const path=`images/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}.${t.blob.type.split('/')[1]}`;
-      file(path,{sha});paths.set(t,path);
+      paths.set(t,await upload(t.blob));
+      if(t.small)thumbs.set(t,await upload(t.small));
     }
-    const json=serialise(snap.map(t=>paths.has(t)?{...t,path:paths.get(t)}:t));
+    // photos published before this version get their small copy now
+    for(const t of snap){
+      if(t.blob||t.thumb||Math.max(t.w,t.h)<=SMALL||/\.gif$/i.test(t.src))continue;
+      const r=await fetch(t.src);
+      if(!r.ok)continue;
+      const full=await r.blob(),small=await smaller(await createImageBitmap(full),full.type);
+      if(small)thumbs.set(t,await upload(small));
+    }
+    const json=serialise(snap.map(t=>({...t,path:paths.get(t)||t.path,thumb:thumbs.get(t)||t.thumb})));
     if(json===live){note.textContent='Nothing new to publish.'}
     else{
-      const keep=new Set(JSON.parse(json).map(t=>t.src));
-      for(const {src} of JSON.parse(live))
-        if(src.startsWith('images/')&&!keep.has(src))file(src,{sha:null});
+      const keep=new Set(JSON.parse(json).flatMap(t=>[t.src,t.thumb]));
+      for(const o of JSON.parse(live))
+        for(const p of [o.src,o.thumb])
+          if(p&&p.startsWith('images/')&&!keep.has(p))file(p,{sha:null});
       file('wall.json',{content:json});
       note.textContent='Saving…';
       const base=await gh(`/git/commits/${head}`);
@@ -247,10 +354,16 @@ async function publish(){
       const commit=await gh('/git/commits',{method:'POST',body:{message:'Update the wall',tree:made.sha,parents:[head]}});
       await gh(`/git/refs/heads/${BRANCH}`,{method:'PATCH',body:{sha:commit.sha}});
       paths.forEach((path,t)=>t.path=path);
+      thumbs.forEach((path,t)=>t.thumb=path);
       loaded=json;dirty=serialise(tiles)!==json;store();
+      $('#unsaved').hidden=!dirty;if(remember.checked)$('#key').open=false;
+      if(dirty)save();else await dropDraft();
       note.textContent='Published. Give it a few minutes to show on your site.';
     }
-  }catch(e){note.textContent=`Not published: ${e.message}.`}
+  }catch(e){
+    note.textContent=`Not published: ${e.message}.`;
+    if(e.status===401||e.status===403)$('#key').open=true;
+  }
   button.disabled=false;
 }
 
