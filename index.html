@@ -43,11 +43,13 @@ dialog,dialog::backdrop{touch-action:pan-y pinch-zoom}
 .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:48px;height:48px;border-radius:50%;background:#0008;pointer-events:none}
 .play::after{content:'';position:absolute;left:19px;top:14px;border:10px solid transparent;border-left:15px solid #fff;border-right:0}
 @media (max-width:700px){dialog.video .nav{top:auto;bottom:8px;translate:none}}
+dialog[open]{display:flex;width:100%;height:100%;max-width:100%;max-height:100%;overflow-x:hidden}
+.stage{margin:auto;max-width:95vw;text-align:center}
 </style>
 <header><strong><span>dean moroney</span>_creative</strong><span><a href="https://www.instagram.com/itsdeanmoroney" target="_blank" rel="noopener"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPg0KCTxwYXRoDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWQ9Ik0yNTYsNDkuNDcxYzY3LjI2NiwwLDc1LjIzMy4yNTcsMTAxLjgsMS40NjksMjQuNTYyLDEuMTIxLDM3LjksNS4yMjQsNDYuNzc4LDguNjc0YTc4LjA1Miw3OC4wNTIsMCwwLDEsMjguOTY2LDE4Ljg0NSw3OC4wNTIsNzguMDUyLDAsMCwxLDE4Ljg0NSwyOC45NjZjMy40NSw4Ljg3Nyw3LjU1NCwyMi4yMTYsOC42NzQsNDYuNzc4LDEuMjEyLDI2LjU2NSwxLjQ2OSwzNC41MzIsMS40NjksMTAxLjhzLTAuMjU3LDc1LjIzMy0xLjQ2OSwxMDEuOGMtMS4xMjEsMjQuNTYyLTUuMjI1LDM3LjktOC42NzQsNDYuNzc4YTgzLjQyNyw4My40MjcsMCwwLDEtNDcuODExLDQ3LjgxMWMtOC44NzcsMy40NS0yMi4yMTYsNy41NTQtNDYuNzc4LDguNjc0LTI2LjU2LDEuMjEyLTM0LjUyNywxLjQ2OS0xMDEuOCwxLjQ2OXMtNzUuMjM3LS4yNTctMTAxLjgtMS40NjljLTI0LjU2Mi0xLjEyMS0zNy45LTUuMjI1LTQ2Ljc3OC04LjY3NGE3OC4wNTEsNzguMDUxLDAsMCwxLTI4Ljk2Ni0xOC44NDUsNzguMDUzLDc4LjA1MywwLDAsMS0xOC44NDUtMjguOTY2Yy0zLjQ1LTguODc3LTcuNTU0LTIyLjIxNi04LjY3NC00Ni43NzgtMS4yMTItMjYuNTY0LTEuNDY5LTM0LjUzMi0xLjQ2OS0xMDEuOHMwLjI1Ny03NS4yMzMsMS40NjktMTAxLjhjMS4xMjEtMjQuNTYyLDUuMjI0LTM3LjksOC42NzQtNDYuNzc4QTc4LjA1Miw3OC4wNTIsMCwwLDEsNzguNDU4LDc4LjQ1OGE3OC4wNTMsNzguMDUzLDAsMCwxLDI4Ljk2Ni0xOC44NDVjOC44NzctMy40NSwyMi4yMTYtNy41NTQsNDYuNzc4LTguNjc0LDI2LjU2NS0xLjIxMiwzNC41MzItMS40NjksMTAxLjgtMS40NjltMC00NS4zOTFjLTY4LjQxOCwwLTc3LC4yOS0xMDMuODY2LDEuNTE2LTI2LjgxNSwxLjIyNC00NS4xMjcsNS40ODItNjEuMTUxLDExLjcxYTEyMy40ODgsMTIzLjQ4OCwwLDAsMC00NC42MiwyOS4wNTdBMTIzLjQ4OCwxMjMuNDg4LDAsMCwwLDE3LjMsOTAuOTgyQzExLjA3NywxMDcuMDA3LDYuODE5LDEyNS4zMTksNS42LDE1Mi4xMzQsNC4zNjksMTc5LDQuMDc5LDE4Ny41ODIsNC4wNzksMjU2UzQuMzY5LDMzMyw1LjYsMzU5Ljg2NmMxLjIyNCwyNi44MTUsNS40ODIsNDUuMTI3LDExLjcxLDYxLjE1MWExMjMuNDg5LDEyMy40ODksMCwwLDAsMjkuMDU3LDQ0LjYyLDEyMy40ODYsMTIzLjQ4NiwwLDAsMCw0NC42MiwyOS4wNTdjMTYuMDI1LDYuMjI4LDM0LjMzNywxMC40ODYsNjEuMTUxLDExLjcxLDI2Ljg3LDEuMjI2LDM1LjQ0OSwxLjUxNiwxMDMuODY2LDEuNTE2czc3LS4yOSwxMDMuODY2LTEuNTE2YzI2LjgxNS0xLjIyNCw0NS4xMjctNS40ODIsNjEuMTUxLTExLjcxYTEyOC44MTcsMTI4LjgxNywwLDAsMCw3My42NzctNzMuNjc3YzYuMjI4LTE2LjAyNSwxMC40ODYtMzQuMzM3LDExLjcxLTYxLjE1MSwxLjIyNi0yNi44NywxLjUxNi0zNS40NDksMS41MTYtMTAzLjg2NnMtMC4yOS03Ny0xLjUxNi0xMDMuODY2Yy0xLjIyNC0yNi44MTUtNS40ODItNDUuMTI3LTExLjcxLTYxLjE1MWExMjMuNDg2LDEyMy40ODYsMCwwLDAtMjkuMDU3LTQ0LjYyQTEyMy40ODcsMTIzLjQ4NywwLDAsMCw0MjEuMDE4LDE3LjNDNDA0Ljk5MywxMS4wNzcsMzg2LjY4MSw2LjgxOSwzNTkuODY2LDUuNiwzMzMsNC4zNjksMzI0LjQxOCw0LjA3OSwyNTYsNC4wNzloMFoiLz4NCgk8cGF0aA0KCQlzdHlsZT0iZmlsbDojRkZGRkZGIg0KCQlkPSJNMjU2LDEyNi42MzVBMTI5LjM2NSwxMjkuMzY1LDAsMSwwLDM4NS4zNjUsMjU2LDEyOS4zNjUsMTI5LjM2NSwwLDAsMCwyNTYsMTI2LjYzNVptMCwyMTMuMzM4QTgzLjk3Myw4My45NzMsMCwxLDEsMzM5Ljk3NCwyNTYsODMuOTc0LDgzLjk3NCwwLDAsMSwyNTYsMzM5Ljk3M1oiLz4NCgk8Y2lyY2xlDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWN4PSIzOTAuNDc2IiBjeT0iMTIxLjUyNCIgcj0iMzAuMjMiLz4NCjwvc3ZnPg==" alt="Instagram" height="12" style="vertical-align:-2px"></a> · <a href="mailto:dean@deanmcreative.com">dean@deanmcreative.com</a></span></header>
 <main id="wall"></main>
 <footer>© Copyright Dean Moroney <span id="year">2026</span></footer>
-<dialog autofocus><div class="player"></div><img alt=""><h2></h2><p></p><a class="go" target="_blank" rel="noopener" hidden></a><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button></dialog>
+<dialog autofocus><div class="stage"><div class="player"></div><img alt=""><h2></h2><p></p><a class="go" target="_blank" rel="noopener" hidden></a></div><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button></dialog>
 <script>
 const wall=document.querySelector('#wall'),dlg=document.querySelector('dialog');
 document.querySelector('#year').textContent=new Date().getFullYear();
@@ -181,20 +183,37 @@ function view(i,play){
   if(t.link){go.href=t.link;go.textContent=t.label||'View'}
   for(const n of dlg.querySelectorAll('.nav'))n.hidden=tiles.length<2;
   dlg.scrollTop=0;
+  // fetch the neighbours so they are ready to slide in
+  for(const n of [at-1,at+1])new Image().src=tiles[(n+tiles.length)%tiles.length].src;
+}
+// the old card slides out while the new one slides in
+function slide(step){
+  if(tiles.length<2)return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return view(at+step);
+  const stage=dlg.querySelector('.stage'),box=stage.getBoundingClientRect();
+  const player=stage.querySelector('.player').offsetHeight,ghost=stage.cloneNode(true);
+  const hole=ghost.querySelector('.player');
+  hole.replaceChildren();hole.style.height=player+'px';
+  view(at+step);
+  ghost.style.cssText=`position:fixed;margin:0;pointer-events:none;left:${box.left}px;top:${box.top}px;width:${box.width}px`;
+  dlg.append(ghost);
+  const off=Math.sign(step)*innerWidth,timing={duration:350,easing:'ease'};
+  ghost.animate({translate:['0px',`${-off}px`]},timing).onfinish=()=>ghost.remove();
+  stage.animate({translate:[`${off}px`,'0px']},timing);
 }
 // removing the player stops the video
 dlg.onclose=()=>dlg.querySelector('.player').replaceChildren();
-dlg.querySelector('.prev').onclick=()=>view(at-1);
-dlg.querySelector('.next').onclick=()=>view(at+1);
+dlg.querySelector('.prev').onclick=()=>slide(-1);
+dlg.querySelector('.next').onclick=()=>slide(1);
 dlg.onkeydown=e=>{
-  if(e.key==='ArrowLeft')view(at-1);
-  if(e.key==='ArrowRight')view(at+1);
+  if(e.key==='ArrowLeft')slide(-1);
+  if(e.key==='ArrowRight')slide(1);
 };
 dlg.addEventListener('touchstart',e=>{startX=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
 dlg.addEventListener('touchend',e=>{
   if(startX===null)return;
   const dx=e.changedTouches[0].clientX-startX;startX=null;
-  if(Math.abs(dx)>50)view(at+(dx<0?1:-1));
+  if(Math.abs(dx)>50)slide(dx<0?1:-1);
 });
 new ResizeObserver(()=>{if(wall.clientWidth!==width)layout()}).observe(wall);
 
