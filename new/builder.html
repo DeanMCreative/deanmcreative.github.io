@@ -79,7 +79,7 @@ li.after::after{bottom:-2px}
   <button id="shuffle">Shuffle sizes</button>
   <button id="view">List view</button>
   <ol id="list"></ol>
-  <footer>v3.5, 29 December 2026</footer>
+  <footer>v3.6, 29 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -95,7 +95,7 @@ $('#view').onclick=()=>{grid=!grid;try{localStorage.setItem('wallView',grid?'gri
 showView();
 
 const send=()=>{$('#unsaved').hidden=!dirty;if(dirty)save();
-  frame.contentWindow.postMessage(tiles.map(({blob,src,thumb,w,h,caption,text,link,label,video,tags,size,fx,fy,zoom})=>({blob,src,thumb:blob?'':thumb,w,h,caption,text,link,label,video,tags,size,fx,fy,zoom})),'*')};
+  frame.contentWindow.postMessage(tiles.map(({blob,src,thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})=>({blob,src,thumb:blob?'':thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})),'*')};
 
 const SMALL=1200;
 // a smaller copy for the wall; null if the picture is already small
@@ -164,9 +164,9 @@ function move(from,to){
 function render(quiet){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><input aria-label="Video link" placeholder="Video: YouTube, Vimeo or embed link"><input aria-label="Keywords" placeholder="Keywords, e.g. Photography, Branding"><span class="chips"></span><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label><button class="done">Done</button></div>';
-    const [img,cap,text,link,label,video,tags,size,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
-    img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';link.value=t.link||'';label.value=t.label||'';video.value=t.video||'';tags.value=t.tags||'';size.value=t.size||'s';
+    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><input aria-label="Video link" placeholder="Video: YouTube, Vimeo or embed link"><input aria-label="Keywords" placeholder="Keywords, e.g. Photography, Branding"><span class="chips"></span><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <select aria-label="Shape"><option value="">Auto shape</option><option value="wide">Wide</option><option value="tall">Tall</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label><button class="done">Done</button></div>';
+    const [img,cap,text,link,label,video,tags,size,shape,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
+    img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';link.value=t.link||'';label.value=t.label||'';video.value=t.video||'';tags.value=t.tags||'';size.value=t.size||'s';shape.value=t.shape||'';
     cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
     link.onchange=()=>{
       const u=link.value.trim();
@@ -194,6 +194,7 @@ function render(quiet){
     label.onchange=()=>{t.label=label.value;dirty=true;send()};
     text.onchange=()=>{t.text=text.value;dirty=true;send()};
     size.onchange=()=>{t.size=size.value;dirty=true;send()};
+    shape.onchange=()=>{t.shape=shape.value;dirty=true;send()};
     up.onclick=()=>move(i,i-1);
     down.onclick=()=>move(i,i+1);
     del.onclick=()=>{tiles.splice(i,1);dirty=true;render()};
@@ -252,7 +253,7 @@ addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
   if(!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:3.5';$('#stale').hidden=current;send();
+  current=e.data==='ready:3.6';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});
@@ -283,7 +284,7 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,thumb:t.thumb||'',w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',video:t.video||'',tags:t.tags||'',size:t.size,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,thumb:t.thumb||'',w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',video:t.video||'',tags:t.tags||'',size:t.size,shape:t.shape||undefined,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);

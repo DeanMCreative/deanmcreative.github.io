@@ -73,7 +73,8 @@ let tiles=[],urls=[],width=0;
 // one unit is 4:5; landscape photos take two units across (8:5)
 const isGif=t=>t.blob?t.blob.type==='image/gif':/\.gif$/i.test(t.src);
 function shape(t,cols){
-  const k=!isGif(t)&&t.w>t.h*1.1?2:1;
+  // t.shape ('wide' or 'tall') overrides the photo's own dimensions
+  const k=t.shape==='wide'?2:t.shape==='tall'?1:!isGif(t)&&t.w>t.h*1.1?2:1;
   let n={s:1,m:2,l:3}[t.size]||1;
   while(n>1&&n*k>cols)n--;
   return {k,n};
@@ -127,7 +128,7 @@ function layout(){
   for(const p of placed){
     const at=Math.max(...top.slice(p.x,p.x+p.w));
     for(let c=p.x;c<p.x+p.w;c++)level(c,at);
-    p.y=at;p.h*=isGif(p.t)?4:5;
+    p.y=at;p.h*=isGif(p.t)&&!p.t.shape?4:5;
     for(let c=p.x;c<p.x+p.w;c++){top[c]=at+p.h;stacks[c].push(p)}
   }
   wall.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
@@ -150,7 +151,7 @@ function layout(){
       let pick=false;
       try{pick=location.search.startsWith('?preview')&&parent!==window&&!parent.document.body.classList.contains('full')}catch{}
       if(pick)parent.postMessage({pick:all.indexOf(t)},'*');
-      else{dlg.showModal();view(tiles.indexOf(t),true)}
+      else{history.pushState({photo:true},'');dlg.showModal();view(tiles.indexOf(t),true)}
     };
     b.append(i);
     if(t.video){
@@ -220,7 +221,9 @@ function slide(step){
 // removing the player stops the video
 dlg.onclose=()=>{
   dlg.querySelector('.player').replaceChildren();
-  setHash([...active].join('+'));
+  // closing steps back over the entry that opening added
+  if(history.state?.photo)history.back();
+  else setHash([...active].join('+'));
 };
 dlg.querySelector('.prev').onclick=()=>slide(-1);
 dlg.querySelector('.next').onclick=()=>slide(1);
@@ -245,7 +248,7 @@ const slug=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g
 // each photo has its own address: #photo/<file name>
 let wanted=null;
 const idOf=t=>t.src.split('/').pop().replace(/\.\w+$/,'');
-const setHash=h=>history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:''));
+const setHash=h=>history.replaceState(history.state,'',location.pathname+location.search+(h?'#'+h:''));
 function openWanted(){
   const i=wanted?tiles.findIndex(t=>!t.blob&&idOf(t)===wanted):-1;
   wanted=null;
@@ -297,7 +300,18 @@ function menu(){
   }),copy,reset);
 }
 fromHash();
-addEventListener('hashchange',()=>{fromHash();menu();apply();openWanted()});
+// Back closes the photo, Forward reopens it
+addEventListener('popstate',()=>{
+  if(!history.state?.photo){if(dlg.open)dlg.close()}
+  else if(!dlg.open){wanted=location.hash.slice(7);try{wanted=decodeURIComponent(wanted)}catch{}openWanted()}
+});
+addEventListener('hashchange',()=>{
+  let raw=location.hash.slice(1);
+  try{raw=decodeURIComponent(raw)}catch{}
+  // nothing to redo if this was Back or Forward around a photo
+  if(history.state?.photo||raw===[...active].join('+'))return;
+  fromHash();menu();apply();openWanted();
+});
 addEventListener('click',e=>{if(e.target.isConnected&&!filter.contains(e.target))filter.open=false});
 const show=list=>{all=list;menu();apply();openWanted()};
 if(location.search.startsWith('?preview')&&parent!==window){
@@ -311,7 +325,7 @@ if(location.search.startsWith('?preview')&&parent!==window){
     }));
   });
   for(const n of ['dragover','drop'])addEventListener(n,e=>e.preventDefault());
-  parent.postMessage('ready:3.5','*');
+  parent.postMessage('ready:3.6','*');
 }else{
   fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(show);
 }
