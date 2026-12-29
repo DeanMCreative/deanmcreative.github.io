@@ -17,10 +17,10 @@
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#161616;color:#fff;font:15px Georgia,Gelasio,serif}
 header strong{font-weight:400;font-size:13px}
 header strong span{color:#f29c38}
-header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:env(safe-area-inset-top,0px) 6px 0;background:#161616;color:#fff;font-size:12px;line-height:1.35}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:calc(env(safe-area-inset-top,0px) + 2px) 6px 2px;background:#161616;color:#fff;font-size:12px;line-height:1.35}
 footer{margin-top:auto;text-align:center;padding:0 8px env(safe-area-inset-bottom,0px);font-size:10px;line-height:1.5;color:#999}
 header a{color:inherit}
-#wall{display:grid;gap:2px;padding:2px}
+#wall{display:grid;gap:4px}
 #wall button{overflow:hidden;position:relative;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;background:none}
 #wall button:focus-visible{outline:3px solid #f29c38}
 #wall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -82,7 +82,7 @@ function shape(t,cols){
 
 function layout(){
   width=wall.clientWidth;
-  const gap=2,W=width-gap*2,cols=W>900?6:W>600?4:2;
+  const gap=4,W=width,cols=W>900?6:W>600?4:2;
   const cw=(W-gap*(cols-1))/cols;
   const queue=tiles.slice(),used=[],placed=[];
   const line=y=>used[y]||(used[y]=Array(cols).fill(false));
@@ -263,11 +263,8 @@ function fromHash(){
   wanted=raw.startsWith('photo/')?raw.slice(6):null;
   if(!wanted)for(const k of raw.split('+'))if(slug(k))active.add(slug(k));
 }
-const copy=document.createElement('button'),reset=document.createElement('button');
-copy.textContent='Copy link';reset.textContent='Show all';
-copy.onclick=()=>navigator.clipboard.writeText(location.href).then(()=>{
-  copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy link',1500);
-});
+const reset=document.createElement('button');
+reset.textContent='Show all';
 reset.onclick=()=>{active.clear();filter.open=false;scrollTo(0,0);menu();apply()};
 // "Showing design, photography & aviation", cut to "& more..." if it won't fit
 function label(){
@@ -282,7 +279,7 @@ function apply(){
   tiles=active.size?all.filter(t=>tagsOf(t).some(g=>active.has(slug(g)))):all;
   filter.classList.toggle('on',active.size>0);
   label();
-  copy.hidden=reset.hidden=!active.size;
+  reset.hidden=!active.size;
   // full path, because <base> would otherwise point the address at the home page
   setHash([...active].join('+'));
   layout();
@@ -297,7 +294,7 @@ function menu(){
     c.type='checkbox';c.checked=active.has(key);
     c.onchange=()=>{c.checked?active.add(key):active.delete(key);scrollTo(0,0);apply()};
     l.append(c,name);return l;
-  }),copy,reset);
+  }),reset);
 }
 fromHash();
 // Back closes the photo, Forward reopens it
@@ -325,7 +322,7 @@ if(location.search.startsWith('?preview')&&parent!==window){
     }));
   });
   for(const n of ['dragover','drop'])addEventListener(n,e=>e.preventDefault());
-  parent.postMessage('ready:3.6','*');
+  parent.postMessage('ready:3.8','*');
 }else{
   fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(show);
 }
