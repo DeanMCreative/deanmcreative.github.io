@@ -35,10 +35,12 @@ dialog p{max-width:60ch;margin:6px auto;white-space:pre-line}
 #wall span{position:absolute;left:0;right:0;bottom:0;padding:20px 8px 6px;background:linear-gradient(transparent,#0009);color:#fff;font:12px Georgia,Gelasio,serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog img{max-width:95vw;max-height:72vh}
 dialog,dialog::backdrop{touch-action:pan-y pinch-zoom}
+dialog.zoomed,dialog.zoomed::backdrop{touch-action:auto}
 .nav{position:fixed;top:50%;translate:0 -50%;border:0;padding:14px 12px;background:#0008;color:#fff;font:30px/1 Georgia,serif;cursor:pointer}
 .prev{left:4px}.next{right:4px}
 .nav:focus-visible{outline:2px solid #f29c38}
-.player iframe{display:block;margin:0 auto;border:0;width:min(92vw,1100px,128vh);aspect-ratio:16/9}
+.player iframe{display:block;margin:0 auto;border:0;width:min(92vw,1100px,128vh);width:min(92vw,1100px,128dvh);max-width:100%;aspect-ratio:16/9}
+dialog.video .stage{width:100%}
 .player iframe.tall{width:calc(72vh*9/16);height:72vh;max-width:92vw}
 .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:48px;height:48px;border-radius:50%;background:#0008;pointer-events:none}
 .play::after{content:'';position:absolute;left:19px;top:14px;border:10px solid transparent;border-left:15px solid #fff;border-right:0}
@@ -231,9 +233,12 @@ dlg.onkeydown=e=>{
   if(e.key==='ArrowLeft')slide(-1);
   if(e.key==='ArrowRight')slide(1);
 };
-dlg.addEventListener('touchstart',e=>{startX=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+// while pinch-zoomed, a drag pans the view instead of changing photo
+const zoomed=()=>window.visualViewport?.scale>1.01;
+window.visualViewport?.addEventListener('resize',()=>dlg.classList.toggle('zoomed',zoomed()));
+dlg.addEventListener('touchstart',e=>{startX=!zoomed()&&e.touches.length===1?e.touches[0].clientX:null},{passive:true});
 dlg.addEventListener('touchend',e=>{
-  if(startX===null)return;
+  if(startX===null||zoomed())return;
   const dx=e.changedTouches[0].clientX-startX;startX=null;
   if(Math.abs(dx)>50)slide(dx<0?1:-1);
 });
@@ -322,7 +327,7 @@ if(location.search.startsWith('?preview')&&parent!==window){
     }));
   });
   for(const n of ['dragover','drop'])addEventListener(n,e=>e.preventDefault());
-  parent.postMessage('ready:3.8','*');
+  parent.postMessage('ready:3.9','*');
 }else{
   fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(show);
 }
