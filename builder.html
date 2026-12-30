@@ -64,23 +64,63 @@ li.after::after{bottom:-2px}
 .chips{display:block}
 .chips button{margin:0 4px 6px 0;padding:2px 8px;font-size:12px}
 .chips .on{border-color:var(--accent);color:var(--accent)}
+/* one fixed column: only the thumbnail panel scrolls */
+aside{overflow:hidden;padding:12px 12px 6px;gap:8px}
+aside>*{flex:none;margin:0}
+#drop input[type=file]{margin-top:8px}
+.row{display:flex;gap:6px;align-items:center}
+.row button{margin:0}
+#view,#shuffle,#preview{flex:1;align-self:stretch;margin:0}
+#addtext{flex:2}
+aside>#list{flex:1;min-height:120px;overflow:auto;border:1px solid var(--line);padding:6px;align-content:start}
+#status{font-size:13px}
+.row #publish{flex:3;margin:0;width:auto;background:#2ea043;border-color:#2ea043;color:#fff}
+.row.last{justify-content:space-between;align-items:flex-start;font-size:13px}
+.row.last details,.row.last p{margin:0}
+#unsaved{margin-left:auto!important}
+#discard,button.bad{background:#c93c37;border-color:#c93c37;color:#fff}
+aside footer{padding:0}
+#toggle{display:none}
+.full #toggle{display:block}
+@media (max-height:620px){aside{overflow:auto}}
+ol.grid:has(li.sel) li:not(.sel){display:none}
+#list li.ed{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:start;align-content:start}
+#list li.ed .left,#list li.ed .right{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ed .left select{width:100%}
+.ed .pick{width:100%}
+.ed .zoom{margin:0}
+.ed .moves{display:flex;gap:4px;align-items:center}
+.ed .field{display:flex;flex-direction:column;gap:2px;font-size:12px}
+.ed .field input,.ed .field textarea{margin:0;font-size:14px}
+.ed .foot{grid-column:1/-1;display:flex;justify-content:space-between}
+.ed .done{margin:0 0 0 auto}
+/* developer theme: the builder has its own colours, so website accent changes never touch it */
+:root{--bg:#0f1720;--field:#1b2734;--line:#3d5166;--accent:#4cc2ff;--text:#e8eef5;--muted:#a9bacb}
+body{background:var(--bg);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button,input,textarea,select,input::file-selector-button{color:var(--text);border-radius:6px}
+button:hover,select:hover{filter:brightness(1.2)}
+::placeholder{color:#8296ab}
+#drop{border-radius:8px}
+aside>#list{border-radius:8px}
+.ed .field,footer,aside footer{color:var(--muted)}
+.ed .field input,.ed .field textarea{font-size:13px}
+.row #publish{background:#238636;border-color:#2ea043;color:#fff}
+#discard,button.bad{color:#fff}
+.ed .done{background:#238636;border-color:#2ea043;color:#fff}
 </style>
 <button id="toggle" type="button">Preview full width</button>
 <aside>
-  <h1><span>dean moroney</span>_creative</h1>
   <label id="drop">Drop photos here, or choose them<br><input type="file" accept="image/*" multiple></label>
-  <div id="bar"><button id="publish">Publish</button>
-    <p id="status" role="status">Loading what’s live…</p>
-    <p id="unsaved" hidden>Unsaved changes, kept as a draft here. <button id="discard">Discard</button></p></div>
-  <details id="key" open><summary>GitHub token</summary>
+  <div class="row"><button id="addtext">Add text</button></div>
+  <p id="stale" role="alert" hidden>The preview is using an old index.html. Upload the latest one to the top level of your repo, then reload.</p>
+  <ol id="list"></ol>
+  <p id="status" role="status">Loading what’s live…</p>
+  <div class="row"><button id="preview" type="button">Preview</button><button id="publish">Publish</button></div>
+  <div class="row last"><details id="key"><summary>GitHub token</summary>
     <input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
     <label><input id="remember" type="checkbox"> Remember on this computer</label></details>
-  <p id="stale" role="alert" hidden>The preview is using an old index.html. Upload the latest one to the top level of your repo, then reload.</p>
-  <button id="addtext">Add text</button>
-  <button id="shuffle">Shuffle sizes</button>
-  <button id="view">List view</button>
-  <ol id="list"></ol>
-  <footer>v3.14, 30 December 2026</footer>
+    <p id="unsaved" hidden>Draft kept <button id="discard">Discard</button></p></div>
+  <footer>v3.20, 30 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -91,8 +131,7 @@ frame.src='index.html?preview&t='+Date.now();
 let sel=null,grid=true;
 try{grid=localStorage.getItem('wallView')!=='list'}catch{}
 function select(t){sel=t;render(true);list.querySelector('.sel')?.scrollIntoView({block:'center'})}
-const showView=()=>{list.className=grid?'grid':'';$('#view').textContent=grid?'List view':'Grid view'};
-$('#view').onclick=()=>{grid=!grid;try{localStorage.setItem('wallView',grid?'grid':'list')}catch{}showView();render(true)};
+const showView=()=>{grid=true;list.className='grid'};
 showView();
 
 const send=()=>{$('#unsaved').hidden=!dirty;if(dirty)save();
@@ -165,7 +204,7 @@ function move(from,to){
 function render(quiet){
   list.replaceChildren(...tiles.map((t,i)=>{
     const li=document.createElement('li');
-    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><input aria-label="Video link" placeholder="Video: YouTube, Vimeo or embed link"><input aria-label="Keywords" placeholder="Keywords, e.g. Photography, Branding"><span class="chips"></span><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <select aria-label="Shape"><option value="">Auto shape</option><option value="wide">Wide</option><option value="tall">Tall</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button>Remove</button> <span class="grip" draggable="true" title="Drag to reorder">⠿ drag</span><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label><button class="done">Done</button></div>';
+    li.innerHTML='<span class="pick"><img alt="Click or drag to set what stays in frame" title="Click or drag to set what stays in frame"><i></i></span><div><input aria-label="Caption" placeholder="Short caption" maxlength="30"><textarea aria-label="Description" placeholder="Fullscreen description" rows="2"></textarea><input aria-label="Link" inputmode="url" placeholder="Link (optional)"><input aria-label="Link text" placeholder="Link text, e.g. Download" maxlength="30"><input aria-label="Video link" placeholder="Video: YouTube, Vimeo or embed link"><input aria-label="Keywords" placeholder="Keywords, e.g. Photography, Branding"><span class="chips"></span><select aria-label="Size"><option value="s">Normal</option><option value="m">Big</option><option value="l">Huge</option></select> <select aria-label="Shape"><option value="">Auto shape</option><option value="wide">Wide</option><option value="tall">Tall</option></select> <button aria-label="Move up">↑</button> <button aria-label="Move down">↓</button> <button class="bad">Remove</button><label class="zoom">Zoom<input type="range" min="1" max="2.5" step="0.05"></label><button class="done">Done</button></div>';
     const [img,cap,text,link,label,video,tags,size,shape,up,down,del]=li.querySelectorAll('img,input,textarea,select,button');
     img.src=t.src;cap.value=t.caption||'';text.value=t.text||'';link.value=t.link||'';label.value=t.label||'';video.value=t.video||'';tags.value=t.tags||'';size.value=t.size||'s';shape.value=t.shape||'';
     cap.onchange=()=>{t.caption=cap.value;dirty=true;send()};
@@ -210,14 +249,13 @@ function render(quiet){
     img.onpointerdown=e=>{img.setPointerCapture(e.pointerId);aim(e)};
     img.onpointermove=e=>{if(img.hasPointerCapture(e.pointerId))aim(e)};
     img.onpointerup=()=>{dirty=true;send()};
-    const grip=li.querySelector('.grip'),zoom=li.querySelector('[type=range]');
-    grip.ondragstart=e=>{e.dataTransfer.setData('text/plain','');dragged=i};
-    grip.ondragend=()=>dragged=null;
+    const zoom=li.querySelector('[type=range]');
     zoom.value=t.zoom||1;
     zoom.onchange=()=>{t.zoom=+zoom.value;dirty=true;send()};
     if(sel===t)li.className='sel';
     if(t.note!==undefined)textBlock(li,t,{img,cap,text,link,label,video,tags,size,shape,zoom});
     li.querySelector('.done').onclick=()=>{sel=null;render(true)};
+    if(!grid||sel===t)arrange(li,{cap,text,link,label,video,tags,size,shape,up,down});
     if(grid&&sel!==t){
       // small thumbnail: click to edit, drag to reorder
       img.onpointerdown=img.onpointermove=img.onpointerup=null;
@@ -236,6 +274,27 @@ function render(quiet){
     return li;
   }));
   if(!quiet)send();
+}
+
+// the item editor: picture and layout controls on the left, words on the right, Remove and Done below
+function arrange(li,f){
+  const q=s=>li.querySelector(s),box=c=>{const d=document.createElement('div');d.className=c;return d};
+  const left=box('left'),right=box('right'),moves=box('moves'),foot=box('foot');
+  const old=q(':scope>div'),zoom=q('.zoom'),chips=q('.chips');
+  const row=(name,el)=>{
+    if(!el||el.style.display==='none')return;
+    const l=document.createElement('label'),s=document.createElement('span');
+    l.className='field';s.textContent=name;l.append(s,el);right.append(l);
+  };
+  row('Text',q('textarea[aria-label="Text block"]'));
+  row('Caption',f.cap);row('Description',f.text);row('Link',f.link);row('Link text',f.label);row('Video',f.video);row('Tags',f.tags);
+  right.append(chips);
+  f.text.rows=3;
+  moves.append(f.up,f.down);
+  left.append(q('.pick'),f.size,f.shape,zoom,moves);
+  foot.append(q('.bad'),q('.done'));
+  old.remove();
+  li.classList.add('ed');li.append(left,right,foot);
 }
 
 // text blocks have no photo: a drawn thumbnail stands in, so grid, list and drag work as usual
@@ -272,7 +331,7 @@ $('#addtext').onclick=()=>{
   list.querySelector('.sel textarea[aria-label="Text block"]')?.focus();
 };
 
-$('#shuffle').onclick=()=>{mix(tiles);dirty=true;render()};
+$('#preview').onclick=()=>$('#toggle').click();
 $('#toggle').onclick=e=>{
   const full=document.body.classList.toggle('full');
   e.target.textContent=full?'Back to builder':'Preview full width';
@@ -289,7 +348,7 @@ addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
   if(!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:3.14';$('#stale').hidden=current;send();
+  current=e.data==='ready:3.20';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});
