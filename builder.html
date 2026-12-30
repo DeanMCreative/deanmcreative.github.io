@@ -120,7 +120,7 @@ aside>#list{border-radius:8px}
     <input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
     <label><input id="remember" type="checkbox"> Remember on this computer</label></details>
     <p id="unsaved" hidden>Draft kept <button id="discard">Discard</button></p></div>
-  <footer>v3.20, 30 December 2026</footer>
+  <footer>v3.22, 30 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -348,7 +348,7 @@ addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
   if(!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:3.20';$('#stale').hidden=current;send();
+  current=e.data==='ready:3.22';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});

@@ -13,16 +13,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Gelasio&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--accent:#f29c38}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#161616;color:#fff;font:15px Georgia,Gelasio,serif}
 header strong{font-weight:400;font-size:13px}
-header strong span{color:#f29c38}
+header strong span{color:var(--accent)}
 header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:calc(env(safe-area-inset-top,0px) + 2px) 6px 2px;background:#161616;color:#fff;font-size:12px;line-height:1.35}
 footer{margin-top:auto;text-align:center;padding:0 8px env(safe-area-inset-bottom,0px);font-size:10px;line-height:1.5;color:#999}
 header a{color:inherit}
 #wall{display:grid;gap:4px}
 #wall button{overflow:hidden;position:relative;border:0;padding:0;min-width:0;min-height:0;cursor:pointer;background:none}
-#wall button:focus-visible{outline:3px solid #f29c38}
+#wall button:focus-visible{outline:3px solid var(--accent)}
 #wall img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media (hover:hover){#wall button:hover img{scale:1.04}}
 #wall button:focus-visible img{scale:1.04}
@@ -30,8 +30,8 @@ header a{color:inherit}
 dialog{border:0;padding:0;background:none;color:#fff;text-align:center;max-width:95vw}
 dialog::backdrop{background:#161616f2}
 dialog h2{font-weight:400;font-size:18px;margin:10px 0 0}
-.go:not([hidden]){display:inline-block;flex:none;margin:12px 0 4px auto;padding:6px 16px;border:1px solid #f29c38;color:#f29c38;text-decoration:none}
-dialog p{margin:2px 0 6px;color:#f29c38;white-space:pre-line}
+.go:not([hidden]){display:inline-block;flex:none;margin:12px 0 4px auto;padding:6px 16px;border:1px solid var(--accent);color:var(--accent);text-decoration:none}
+dialog p{margin:2px 0 6px;color:var(--accent);white-space:pre-line}
 .info{display:flex;align-items:flex-start;gap:12px;contain:inline-size;text-align:left}
 .text{flex:1;min-width:0}
 dialog .stage img:not([hidden]){display:block;margin:0 auto}
@@ -41,7 +41,7 @@ dialog,dialog::backdrop{touch-action:pan-y pinch-zoom}
 dialog.zoomed,dialog.zoomed::backdrop{touch-action:auto}
 .nav{position:fixed;top:50%;translate:0 -50%;border:0;padding:14px 12px;background:#0008;color:#fff;font:30px/1 Georgia,serif;cursor:pointer}
 .prev{left:4px}.next{right:4px}
-.nav:focus-visible{outline:2px solid #f29c38}
+.nav:focus-visible{outline:2px solid var(--accent)}
 .player iframe{display:block;margin:0 auto;border:0;width:min(92vw,1100px,128vh);width:min(92vw,1100px,128dvh);max-width:100%;aspect-ratio:16/9}
 dialog.video .stage{width:min(92vw,1100px,128vh);width:min(92vw,1100px,128dvh)}
 .player iframe.tall{width:calc(72vh*9/16);height:72vh;max-width:92vw}
@@ -57,15 +57,14 @@ header>span{display:flex;align-items:center;gap:6px}
 #filter summary{text-transform:lowercase;width:fit-content;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;list-style:none}
 #filter summary::-webkit-details-marker{display:none}
 #filter summary::after{content:' ▾'}
-#filter.on summary{color:#f29c38}
+#filter.on summary{color:var(--accent)}
 #filter div{position:absolute;left:0;top:100%;min-width:150px;max-height:60vh;overflow:auto;padding:6px 12px 10px;background:#161616;border:1px solid #3a3a3a}
 #filter label{display:block;padding:4px 0;white-space:nowrap;cursor:pointer}
-#filter input{accent-color:#f29c38;margin:0 6px 0 0}
+#filter input{accent-color:var(--accent);margin:0 6px 0 0}
 #filter button{margin:6px 12px 0 0;padding:0;border:0;background:none;color:#999;font:inherit;text-decoration:underline;cursor:pointer}
 /* stops iPhone Live Text reading (and long-press saving) the images */
 #wall img,.stage img{pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #wall button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#theme{border:0;padding:0 4px;background:none;color:inherit;font:16px/1 Georgia,serif;cursor:pointer}
 :root.light{color-scheme:light}
 .light body,.light header,.light #filter div{background:#fff;color:#161616}
 .light dialog{color:#161616}
@@ -78,15 +77,25 @@ header>span{display:flex;align-items:center;gap:6px}
 @media (max-width:600px){.mail b{display:none}.mail svg{display:block}.brand{flex-basis:200px}header>span{gap:10px}}
 #wall button.note{position:relative;container-type:inline-size;overflow:hidden;background:#222;color:#fff;text-align:left}
 #wall button.note p{position:absolute;inset:6cqw 7cqw;margin:0;overflow:hidden;font:700 13cqw/1.2 Georgia,Gelasio,serif;white-space:pre-line;-webkit-mask-image:linear-gradient(#000 82%,#0000);mask-image:linear-gradient(#000 82%,#0000)}
-#wall button.note em{font-style:normal;color:#f29c38}
-#wall button.note .more{position:absolute;right:4cqw;bottom:3cqw;font:normal 10cqw/1 Georgia,serif;color:#f29c38}
+#wall button.note em{font-style:normal;color:var(--accent)}
+#wall button.note .more{position:absolute;right:4cqw;bottom:3cqw;font:normal 10cqw/1 Georgia,serif;color:var(--accent)}
 .musing{width:min(580px,calc(100vw - 112px));margin:0 auto;text-align:left;white-space:pre-line;font:clamp(20px,3vw,30px)/1.35 Georgia,Gelasio,serif}
 dialog.note::backdrop{background:#161616d9}
 .light #wall button.note{background:#eee;color:#161616}
 .light dialog.note::backdrop{background:#ffffffe6}
+.hues{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:.6em}
+.hues button{border:0;border-bottom:2px solid transparent;padding:4px 0;background:none;font:inherit;color:inherit;cursor:pointer}
+.hues button[aria-pressed=true]{border-bottom-color:currentColor}
+.hues button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 </style>
-<script>try{if(localStorage.theme==='light')document.documentElement.className='light'}catch{}</script>
-<header><div class="brand"><strong><span>dean moroney</span>_creative</strong><details id="filter" hidden><summary>Showing All</summary><div></div></details></div><span><button id="theme" aria-label="Light or dark background" title="Light / dark">◐</button><a href="https://www.instagram.com/itsdeanmoroney" target="_blank" rel="noopener"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPg0KCTxwYXRoDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWQ9Ik0yNTYsNDkuNDcxYzY3LjI2NiwwLDc1LjIzMy4yNTcsMTAxLjgsMS40NjksMjQuNTYyLDEuMTIxLDM3LjksNS4yMjQsNDYuNzc4LDguNjc0YTc4LjA1Miw3OC4wNTIsMCwwLDEsMjguOTY2LDE4Ljg0NSw3OC4wNTIsNzguMDUyLDAsMCwxLDE4Ljg0NSwyOC45NjZjMy40NSw4Ljg3Nyw3LjU1NCwyMi4yMTYsOC42NzQsNDYuNzc4LDEuMjEyLDI2LjU2NSwxLjQ2OSwzNC41MzIsMS40NjksMTAxLjhzLTAuMjU3LDc1LjIzMy0xLjQ2OSwxMDEuOGMtMS4xMjEsMjQuNTYyLTUuMjI1LDM3LjktOC42NzQsNDYuNzc4YTgzLjQyNyw4My40MjcsMCwwLDEtNDcuODExLDQ3LjgxMWMtOC44NzcsMy40NS0yMi4yMTYsNy41NTQtNDYuNzc4LDguNjc0LTI2LjU2LDEuMjEyLTM0LjUyNywxLjQ2OS0xMDEuOCwxLjQ2OXMtNzUuMjM3LS4yNTctMTAxLjgtMS40NjljLTI0LjU2Mi0xLjEyMS0zNy45LTUuMjI1LTQ2Ljc3OC04LjY3NGE3OC4wNTEsNzguMDUxLDAsMCwxLTI4Ljk2Ni0xOC44NDUsNzguMDUzLDc4LjA1MywwLDAsMS0xOC44NDUtMjguOTY2Yy0zLjQ1LTguODc3LTcuNTU0LTIyLjIxNi04LjY3NC00Ni43NzgtMS4yMTItMjYuNTY0LTEuNDY5LTM0LjUzMi0xLjQ2OS0xMDEuOHMwLjI1Ny03NS4yMzMsMS40NjktMTAxLjhjMS4xMjEtMjQuNTYyLDUuMjI0LTM3LjksOC42NzQtNDYuNzc4QTc4LjA1Miw3OC4wNTIsMCwwLDEsNzguNDU4LDc4LjQ1OGE3OC4wNTMsNzguMDUzLDAsMCwxLDI4Ljk2Ni0xOC44NDVjOC44NzctMy40NSwyMi4yMTYtNy41NTQsNDYuNzc4LTguNjc0LDI2LjU2NS0xLjIxMiwzNC41MzItMS40NjksMTAxLjgtMS40NjltMC00NS4zOTFjLTY4LjQxOCwwLTc3LC4yOS0xMDMuODY2LDEuNTE2LTI2LjgxNSwxLjIyNC00NS4xMjcsNS40ODItNjEuMTUxLDExLjcxYTEyMy40ODgsMTIzLjQ4OCwwLDAsMC00NC42MiwyOS4wNTdBMTIzLjQ4OCwxMjMuNDg4LDAsMCwwLDE3LjMsOTAuOTgyQzExLjA3NywxMDcuMDA3LDYuODE5LDEyNS4zMTksNS42LDE1Mi4xMzQsNC4zNjksMTc5LDQuMDc5LDE4Ny41ODIsNC4wNzksMjU2UzQuMzY5LDMzMyw1LjYsMzU5Ljg2NmMxLjIyNCwyNi44MTUsNS40ODIsNDUuMTI3LDExLjcxLDYxLjE1MWExMjMuNDg5LDEyMy40ODksMCwwLDAsMjkuMDU3LDQ0LjYyLDEyMy40ODYsMTIzLjQ4NiwwLDAsMCw0NC42MiwyOS4wNTdjMTYuMDI1LDYuMjI4LDM0LjMzNywxMC40ODYsNjEuMTUxLDExLjcxLDI2Ljg3LDEuMjI2LDM1LjQ0OSwxLjUxNiwxMDMuODY2LDEuNTE2czc3LS4yOSwxMDMuODY2LTEuNTE2YzI2LjgxNS0xLjIyNCw0NS4xMjctNS40ODIsNjEuMTUxLTExLjcxYTEyOC44MTcsMTI4LjgxNywwLDAsMCw3My42NzctNzMuNjc3YzYuMjI4LTE2LjAyNSwxMC40ODYtMzQuMzM3LDExLjcxLTYxLjE1MSwxLjIyNi0yNi44NywxLjUxNi0zNS40NDksMS41MTYtMTAzLjg2NnMtMC4yOS03Ny0xLjUxNi0xMDMuODY2Yy0xLjIyNC0yNi44MTUtNS40ODItNDUuMTI3LTExLjcxLTYxLjE1MWExMjMuNDg2LDEyMy40ODYsMCwwLDAtMjkuMDU3LTQ0LjYyQTEyMy40ODcsMTIzLjQ4NywwLDAsMCw0MjEuMDE4LDE3LjNDNDA0Ljk5MywxMS4wNzcsMzg2LjY4MSw2LjgxOSwzNTkuODY2LDUuNiwzMzMsNC4zNjksMzI0LjQxOCw0LjA3OSwyNTYsNC4wNzloMFoiLz4NCgk8cGF0aA0KCQlzdHlsZT0iZmlsbDojRkZGRkZGIg0KCQlkPSJNMjU2LDEyNi42MzVBMTI5LjM2NSwxMjkuMzY1LDAsMSwwLDM4NS4zNjUsMjU2LDEyOS4zNjUsMTI5LjM2NSwwLDAsMCwyNTYsMTI2LjYzNVptMCwyMTMuMzM4QTgzLjk3Myw4My45NzMsMCwxLDEsMzM5Ljk3NCwyNTYsODMuOTc0LDgzLjk3NCwwLDAsMSwyNTYsMzM5Ljk3M1oiLz4NCgk8Y2lyY2xlDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWN4PSIzOTAuNDc2IiBjeT0iMTIxLjUyNCIgcj0iMzAuMjMiLz4NCjwvc3ZnPg==" alt="Instagram" height="12" style="vertical-align:-2px"></a> · <a class="mail" href="mailto:dean@deanmcreative.com" aria-label="Email dean@deanmcreative.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg><b>dean@deanmcreative.com</b></a></span></header>
+<script>
+// accent colours a visitor can pick from a text block containing [colours]; the first is the default
+const HUES={Orange:'#f29c38',Pink:'#ef3ad9',Purple:'#870bf4',Blue:'#3a95ef',Red:'#ef3a3a',Green:'#48a80b',Yellow:'#e0c10e'};
+let hue='Orange';
+try{if(localStorage.theme==='light')document.documentElement.className='light';if(Object.hasOwn(HUES,localStorage.accent))hue=localStorage.accent}catch{}
+document.documentElement.style.setProperty('--accent',HUES[hue]);
+</script>
+<header><div class="brand"><strong><span>dean moroney</span>_creative</strong><details id="filter" hidden><summary>Showing All</summary><div></div></details></div><span><a href="https://www.instagram.com/itsdeanmoroney" target="_blank" rel="noopener"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9Im5vIj8+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPg0KCTxwYXRoDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWQ9Ik0yNTYsNDkuNDcxYzY3LjI2NiwwLDc1LjIzMy4yNTcsMTAxLjgsMS40NjksMjQuNTYyLDEuMTIxLDM3LjksNS4yMjQsNDYuNzc4LDguNjc0YTc4LjA1Miw3OC4wNTIsMCwwLDEsMjguOTY2LDE4Ljg0NSw3OC4wNTIsNzguMDUyLDAsMCwxLDE4Ljg0NSwyOC45NjZjMy40NSw4Ljg3Nyw3LjU1NCwyMi4yMTYsOC42NzQsNDYuNzc4LDEuMjEyLDI2LjU2NSwxLjQ2OSwzNC41MzIsMS40NjksMTAxLjhzLTAuMjU3LDc1LjIzMy0xLjQ2OSwxMDEuOGMtMS4xMjEsMjQuNTYyLTUuMjI1LDM3LjktOC42NzQsNDYuNzc4YTgzLjQyNyw4My40MjcsMCwwLDEtNDcuODExLDQ3LjgxMWMtOC44NzcsMy40NS0yMi4yMTYsNy41NTQtNDYuNzc4LDguNjc0LTI2LjU2LDEuMjEyLTM0LjUyNywxLjQ2OS0xMDEuOCwxLjQ2OXMtNzUuMjM3LS4yNTctMTAxLjgtMS40NjljLTI0LjU2Mi0xLjEyMS0zNy45LTUuMjI1LTQ2Ljc3OC04LjY3NGE3OC4wNTEsNzguMDUxLDAsMCwxLTI4Ljk2Ni0xOC44NDUsNzguMDUzLDc4LjA1MywwLDAsMS0xOC44NDUtMjguOTY2Yy0zLjQ1LTguODc3LTcuNTU0LTIyLjIxNi04LjY3NC00Ni43NzgtMS4yMTItMjYuNTY0LTEuNDY5LTM0LjUzMi0xLjQ2OS0xMDEuOHMwLjI1Ny03NS4yMzMsMS40NjktMTAxLjhjMS4xMjEtMjQuNTYyLDUuMjI0LTM3LjksOC42NzQtNDYuNzc4QTc4LjA1Miw3OC4wNTIsMCwwLDEsNzguNDU4LDc4LjQ1OGE3OC4wNTMsNzguMDUzLDAsMCwxLDI4Ljk2Ni0xOC44NDVjOC44NzctMy40NSwyMi4yMTYtNy41NTQsNDYuNzc4LTguNjc0LDI2LjU2NS0xLjIxMiwzNC41MzItMS40NjksMTAxLjgtMS40NjltMC00NS4zOTFjLTY4LjQxOCwwLTc3LC4yOS0xMDMuODY2LDEuNTE2LTI2LjgxNSwxLjIyNC00NS4xMjcsNS40ODItNjEuMTUxLDExLjcxYTEyMy40ODgsMTIzLjQ4OCwwLDAsMC00NC42MiwyOS4wNTdBMTIzLjQ4OCwxMjMuNDg4LDAsMCwwLDE3LjMsOTAuOTgyQzExLjA3NywxMDcuMDA3LDYuODE5LDEyNS4zMTksNS42LDE1Mi4xMzQsNC4zNjksMTc5LDQuMDc5LDE4Ny41ODIsNC4wNzksMjU2UzQuMzY5LDMzMyw1LjYsMzU5Ljg2NmMxLjIyNCwyNi44MTUsNS40ODIsNDUuMTI3LDExLjcxLDYxLjE1MWExMjMuNDg5LDEyMy40ODksMCwwLDAsMjkuMDU3LDQ0LjYyLDEyMy40ODYsMTIzLjQ4NiwwLDAsMCw0NC42MiwyOS4wNTdjMTYuMDI1LDYuMjI4LDM0LjMzNywxMC40ODYsNjEuMTUxLDExLjcxLDI2Ljg3LDEuMjI2LDM1LjQ0OSwxLjUxNiwxMDMuODY2LDEuNTE2czc3LS4yOSwxMDMuODY2LTEuNTE2YzI2LjgxNS0xLjIyNCw0NS4xMjctNS40ODIsNjEuMTUxLTExLjcxYTEyOC44MTcsMTI4LjgxNywwLDAsMCw3My42NzctNzMuNjc3YzYuMjI4LTE2LjAyNSwxMC40ODYtMzQuMzM3LDExLjcxLTYxLjE1MSwxLjIyNi0yNi44NywxLjUxNi0zNS40NDksMS41MTYtMTAzLjg2NnMtMC4yOS03Ny0xLjUxNi0xMDMuODY2Yy0xLjIyNC0yNi44MTUtNS40ODItNDUuMTI3LTExLjcxLTYxLjE1MWExMjMuNDg2LDEyMy40ODYsMCwwLDAtMjkuMDU3LTQ0LjYyQTEyMy40ODcsMTIzLjQ4NywwLDAsMCw0MjEuMDE4LDE3LjNDNDA0Ljk5MywxMS4wNzcsMzg2LjY4MSw2LjgxOSwzNTkuODY2LDUuNiwzMzMsNC4zNjksMzI0LjQxOCw0LjA3OSwyNTYsNC4wNzloMFoiLz4NCgk8cGF0aA0KCQlzdHlsZT0iZmlsbDojRkZGRkZGIg0KCQlkPSJNMjU2LDEyNi42MzVBMTI5LjM2NSwxMjkuMzY1LDAsMSwwLDM4NS4zNjUsMjU2LDEyOS4zNjUsMTI5LjM2NSwwLDAsMCwyNTYsMTI2LjYzNVptMCwyMTMuMzM4QTgzLjk3Myw4My45NzMsMCwxLDEsMzM5Ljk3NCwyNTYsODMuOTc0LDgzLjk3NCwwLDAsMSwyNTYsMzM5Ljk3M1oiLz4NCgk8Y2lyY2xlDQoJCXN0eWxlPSJmaWxsOiNGRkZGRkYiDQoJCWN4PSIzOTAuNDc2IiBjeT0iMTIxLjUyNCIgcj0iMzAuMjMiLz4NCjwvc3ZnPg==" alt="Instagram" height="12" style="vertical-align:-2px"></a> · <a class="mail" href="mailto:dean@deanmcreative.com" aria-label="Email dean@deanmcreative.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg><b>dean@deanmcreative.com</b></a></span></header>
 <main id="wall"></main>
 <footer>© Copyright Dean Moroney <span id="year">2026</span></footer>
 <dialog autofocus><div class="stage"><div class="player"></div><div class="musing" hidden></div><img alt=""><div class="info"><div class="text"><h2></h2><p></p></div><a class="go" target="_blank" rel="noopener" hidden></a></div></div><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button></dialog>
@@ -96,6 +105,41 @@ document.querySelector('#year').textContent=new Date().getFullYear();
 let tiles=[],urls=[],width=0;
 
 // one unit is 4:5; landscape photos take two units across (8:5)
+// [colours] and [modes] are shortcodes: hidden on the wall, shown as choices when the block is opened
+const CODE=/\[(colou?rs|modes)\]/gi;
+const noteText=t=>(t.note||'').replace(CODE,'').trim();
+// a row of words to choose from, with the current one underlined
+function choices(names,current,pick){
+  const box=document.createElement('div');
+  box.className='hues';
+  box.append(...names.map(name=>{
+    const b=document.createElement('button');
+    b.textContent=name;b.setAttribute('aria-pressed',name===current);
+    b.onclick=()=>{
+      pick(name);
+      for(const o of box.children)o.setAttribute('aria-pressed',o===b);
+    };
+    return b;
+  }));
+  return box;
+}
+function swatches(){
+  const box=choices(Object.keys(HUES),hue,name=>{
+    hue=name;
+    document.documentElement.style.setProperty('--accent',HUES[name]);
+    try{name==='Orange'?localStorage.removeItem('accent'):localStorage.accent=name}catch{}
+  });
+  for(const b of box.children)b.style.color=HUES[b.textContent];
+  return box;
+}
+// "Lights on or off?": On is the light background, Off the dark one
+function lights(){
+  const root=document.documentElement;
+  return choices(['On','Off'],root.classList.contains('light')?'On':'Off',name=>{
+    const light=root.classList.toggle('light',name==='On');
+    try{localStorage.theme=light?'light':'dark'}catch{}
+  });
+}
 const isGif=t=>t.blob?t.blob.type==='image/gif':/\.gif$/i.test(t.src);
 function shape(t,cols){
   // t.shape ('wide' or 'tall') overrides the photo's own dimensions
@@ -169,7 +213,7 @@ function layout(){
     if(t.note){
       // text tile: large words, first one orange, cut off with a plus
       const p=document.createElement('p'),first=document.createElement('em'),more=document.createElement('i');
-      const [,head,rest]=t.note.trim().match(/^(\S*)([\s\S]*)$/);
+      const [,head,rest]=noteText(t).match(/^(\S*)([\s\S]*)$/);
       first.textContent=head;p.append(first,rest);more.textContent='+';more.className='more';
       b.className='note';
     b.append(p,more);
@@ -230,7 +274,8 @@ function view(i,play){
   if(t.note)img.removeAttribute('src');else img.src=t.src;
   img.alt=t.text||t.caption||'Photo';
   const words=dlg.querySelector('.musing');
-  words.textContent=t.note||'';words.hidden=!t.note;dlg.classList.toggle('note',!!t.note);
+  words.textContent=noteText(t);words.hidden=!t.note;
+  for(const [,code] of (t.note||'').matchAll(CODE))words.append(code.toLowerCase()==='modes'?lights():swatches());dlg.classList.toggle('note',!!t.note);
   const v=t.video?player(t.video,play):null;
   img.hidden=!!v||!!t.note;dlg.classList.toggle('video',!!v);
   dlg.querySelector('.player').replaceChildren(...(v?[v]:[]));
@@ -284,10 +329,6 @@ dlg.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-startX;startX=null;
   if(Math.abs(dx)>50)slide(dx<0?1:-1);
 });
-document.querySelector('#theme').onclick=()=>{
-  const light=document.documentElement.classList.toggle('light');
-  try{localStorage.theme=light?'light':'dark'}catch{}
-};
 new ResizeObserver(()=>{if(wall.clientWidth!==width)layout()}).observe(wall);
 
 // keyword filter: tick any to show items carrying one of them.
@@ -373,7 +414,7 @@ if(location.search.startsWith('?preview')&&parent!==window){
     }));
   });
   for(const n of ['dragover','drop'])addEventListener(n,e=>e.preventDefault());
-  parent.postMessage('ready:3.20','*');
+  parent.postMessage('ready:3.22','*');
 }else{
   fetch('wall.json',{cache:'no-cache'}).then(r=>r.json()).then(show);
 }
