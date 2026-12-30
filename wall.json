@@ -290,6 +290,21 @@
   "zoom": 1
  },
  {
+  "note": "What's your favourite colour? [colours]",
+  "id": "note-my9o92gy",
+  "thumb": "",
+  "caption": "",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "settings, text",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my812nm9-mvh86.webp",
   "thumb": "images/my812odd-mu3wm.webp",
   "w": 1800,
@@ -428,6 +443,21 @@
   "label": "",
   "video": "",
   "tags": "bugs, photography",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "note": "Hit the lights! [modes]",
+  "id": "note-my9oh2tz",
+  "thumb": "",
+  "caption": "",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "settings",
   "size": "s",
   "fx": 50,
   "fy": 50,
