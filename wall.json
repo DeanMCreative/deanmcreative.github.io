@@ -130,6 +130,21 @@
   "zoom": 1
  },
  {
+  "note": "Thought I would try something new. Adding a text block! Let's see how well this works and if it totally breaks the formatting, etc. This is just the first test and I will remove this one. Hello, if you found this somewhere on the repo history.",
+  "id": "note-my9f0o6s",
+  "thumb": "",
+  "caption": "",
+  "text": "",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "text",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my83h85v-ic8ze.webp",
   "thumb": "images/my83h8r9-me822.webp",
   "w": 1800,
