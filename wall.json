@@ -130,7 +130,7 @@
   "zoom": 1
  },
  {
-  "note": "This not an \"online portfolio\". It's simply a visual diary of things I've made,  jobs I've done, projects I've been involved with, places and concerts I've attended, things I've photographed or random things I've done that I couldn't find a home for. Happy scrolling!",
+  "note": "This is not an \"online portfolio\". It's simply a visual diary of things I've made, jobs I've done, projects I've been involved with, places and concerts I've attended, things I've photographed or random things I've done that I couldn't find a home for. Happy scrolling!",
   "id": "note-my9f0o6s",
   "thumb": "",
   "caption": "",
@@ -205,8 +205,8 @@
   "video": "",
   "tags": "exploration, photography",
   "size": "m",
-  "fx": 50,
-  "fy": 50,
+  "fx": 48,
+  "fy": 0,
   "zoom": 1
  },
  {
