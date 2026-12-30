@@ -130,7 +130,7 @@
   "zoom": 1
  },
  {
-  "note": "Thought I would try something new. Adding a text block! Let's see how well this works and if it totally breaks the formatting, etc. This is just the first test and I will remove this one. Hello, if you found this somewhere on the repo history.",
+  "note": "This not an \"online portfolio\". It's simply a visual diary of things I've made,  jobs I've done, projects I've been involved with, places and concerts I've attended, things I've photographed or random things I've done that I couldn't find a home for. Happy scrolling!",
   "id": "note-my9f0o6s",
   "thumb": "",
   "caption": "",
@@ -450,6 +450,22 @@
   "zoom": 1
  },
  {
+  "src": "images/my9gi9u4-6yc3o.webp",
+  "thumb": "images/my9giajp-rovqr.webp",
+  "w": 1800,
+  "h": 1350,
+  "caption": "projection mapping",
+  "text": "pyramids",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "design, artwork",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my812vps-x60f4.webp",
   "thumb": "images/my812wo1-9kfpt.webp",
   "w": 1800,
@@ -530,6 +546,23 @@
   "zoom": 1
  },
  {
+  "src": "images/my9gib3p-e2hc9.webp",
+  "thumb": "",
+  "w": 1200,
+  "h": 1200,
+  "caption": "dystopian future",
+  "text": "accurate impression of The Warehouse circa 2077",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "random shit",
+  "size": "s",
+  "shape": "wide",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my8aqq5h-ea952.webp",
   "thumb": "images/my8aqqql-65rjj.webp",
   "w": 1500,
@@ -573,6 +606,22 @@
   "video": "",
   "tags": "design",
   "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my9gic4n-1efc0.webp",
+  "thumb": "",
+  "w": 1024,
+  "h": 1024,
+  "caption": "worldbuilding",
+  "text": "character design for the MCU (mantis cinematic universe)",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "artwork, random shit",
+  "size": "m",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -978,6 +1027,22 @@
   "zoom": 1
  },
  {
+  "src": "images/my9gicua-6rllz.webp",
+  "thumb": "images/my9gide4-pnxwu.webp",
+  "w": 1800,
+  "h": 1350,
+  "caption": "projection mapping",
+  "text": "Competition entry. Didn't win.",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "artwork, design",
+  "size": "s",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
   "src": "images/my813dno-aaxzd.webp",
   "thumb": "images/my813ejk-gqajm.webp",
   "w": 1800,
@@ -992,6 +1057,23 @@
   "fx": 50,
   "fy": 50,
   "zoom": 1
+ },
+ {
+  "src": "images/my9gief3-6db5t.webp",
+  "thumb": "images/my9gif4q-yiq1j.webp",
+  "w": 1350,
+  "h": 1800,
+  "caption": "defendr",
+  "text": "EP for old drum and bass alias",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "artwork, design",
+  "size": "s",
+  "shape": "wide",
+  "fx": 39,
+  "fy": 49,
+  "zoom": 1.1
  },
  {
   "src": "images/my853f4i-i15is.webp",
@@ -1021,6 +1103,22 @@
   "video": "",
   "tags": "aviation, photography",
   "size": "m",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my9gig5t-pl49v.webp",
+  "thumb": "images/my9gigva-3wast.webp",
+  "w": 1446,
+  "h": 1166,
+  "caption": "scary stuff",
+  "text": "ooooooooo",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "random shit",
+  "size": "s",
   "fx": 50,
   "fy": 50,
   "zoom": 1
@@ -1133,6 +1231,23 @@
   "video": "",
   "tags": "polarisradio, artwork",
   "size": "m",
+  "fx": 50,
+  "fy": 50,
+  "zoom": 1
+ },
+ {
+  "src": "images/my9gihdj-p29z3.webp",
+  "thumb": "",
+  "w": 666,
+  "h": 417,
+  "caption": "raindance",
+  "text": "EIT Graduate Project 2011",
+  "link": "",
+  "label": "",
+  "video": "",
+  "tags": "artwork",
+  "size": "m",
+  "shape": "tall",
   "fx": 50,
   "fy": 50,
   "zoom": 1
