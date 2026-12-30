@@ -76,10 +76,11 @@ li.after::after{bottom:-2px}
     <input id="token" type="password" autocomplete="off" placeholder="GitHub token" aria-label="GitHub token">
     <label><input id="remember" type="checkbox"> Remember on this computer</label></details>
   <p id="stale" role="alert" hidden>The preview is using an old index.html. Upload the latest one to the top level of your repo, then reload.</p>
+  <button id="addtext">Add text</button>
   <button id="shuffle">Shuffle sizes</button>
   <button id="view">List view</button>
   <ol id="list"></ol>
-  <footer>v3.13, 30 December 2026</footer>
+  <footer>v3.14, 30 December 2026</footer>
 </aside>
 <iframe title="Wall preview"></iframe>
 <script>
@@ -95,7 +96,7 @@ $('#view').onclick=()=>{grid=!grid;try{localStorage.setItem('wallView',grid?'gri
 showView();
 
 const send=()=>{$('#unsaved').hidden=!dirty;if(dirty)save();
-  frame.contentWindow.postMessage(tiles.map(({blob,src,thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})=>({blob,src,thumb:blob?'':thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})),'*')};
+  frame.contentWindow.postMessage(tiles.map(({note,id,blob,src,thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})=>({note,id,blob,src,thumb:blob?'':thumb,w,h,caption,text,link,label,video,tags,size,shape,fx,fy,zoom})),'*')};
 
 const SMALL=1200;
 // a smaller copy for the wall; null if the picture is already small
@@ -133,7 +134,7 @@ function mix(arr){
   let plain=1,sinceHuge=3;
   for(const t of arr){
     const r=Math.random();
-    t.size=!plain?'s':sinceHuge>6&&r<.3?'l':r<.35?'m':'s';
+    t.size=!plain?'s':sinceHuge>6&&r<.3&&t.note===undefined?'l':r<.35?'m':'s';
     plain=t.size==='s'?plain+1:0;
     sinceHuge=t.size==='l'?0:sinceHuge+1;
   }
@@ -215,6 +216,7 @@ function render(quiet){
     zoom.value=t.zoom||1;
     zoom.onchange=()=>{t.zoom=+zoom.value;dirty=true;send()};
     if(sel===t)li.className='sel';
+    if(t.note!==undefined)textBlock(li,t,{img,cap,text,link,label,video,tags,size,shape,zoom});
     li.querySelector('.done').onclick=()=>{sel=null;render(true)};
     if(grid&&sel!==t){
       // small thumbnail: click to edit, drag to reorder
@@ -236,6 +238,40 @@ function render(quiet){
   if(!quiet)send();
 }
 
+// text blocks have no photo: a drawn thumbnail stands in, so grid, list and drag work as usual
+const BLANK='New text block';
+function noteThumb(s){
+  const d=document.createElement('div'),em=document.createElement('b');
+  const [,head,rest]=s.trim().match(/^(\S*)([\s\S]*)$/);
+  em.textContent=head;em.style.color='#f29c38';d.append(em,rest);
+  d.setAttribute('style','box-sizing:border-box;width:200px;height:250px;overflow:hidden;padding:14px;background:#222;color:#fff;font:bold 26px/1.2 Georgia,serif;white-space:pre-line');
+  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="250"><foreignObject width="200" height="250">'+new XMLSerializer().serializeToString(d)+'</foreignObject></svg>');
+}
+function textBlock(li,t,f){
+  const {img,tags,size}=f;
+  img.src=noteThumb(t.note);img.style.transform='';
+  img.onpointerdown=img.onpointermove=img.onpointerup=null;
+  li.querySelector('i').hidden=true;
+  if(sel===t||!grid){
+    for(const el of [f.cap,f.text,f.link,f.label,f.video,f.shape,f.zoom]){
+      const l=el.closest('label');
+      (l&&!l.contains(tags)&&!l.contains(size)?l:el).style.display='none';
+    }
+    const area=document.createElement('textarea');
+    area.rows=6;area.value=t.note;area.setAttribute('aria-label','Text block');
+    area.style.cssText='width:100%;box-sizing:border-box';
+    area.onfocus=()=>{if(area.value===BLANK)area.select()};
+    area.oninput=()=>{t.note=area.value||BLANK;img.src=noteThumb(t.note)};
+    area.onchange=()=>{dirty=true;send()};
+    tags.before(area);
+  }else img.alt=img.title='Edit text';
+}
+$('#addtext').onclick=()=>{
+  const t={note:BLANK,id:'note-'+Date.now().toString(36),unpublished:true,caption:'',text:'',link:'',label:'',video:'',tags:'',size:'s'};
+  tiles.unshift(t);dirty=true;sel=t;render();
+  list.querySelector('.sel textarea[aria-label="Text block"]')?.focus();
+};
+
 $('#shuffle').onclick=()=>{mix(tiles);dirty=true;render()};
 $('#toggle').onclick=e=>{
   const full=document.body.classList.toggle('full');
@@ -253,7 +289,7 @@ addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   if(e.data&&typeof e.data.pick==='number')return select(tiles[e.data.pick]);
   if(!String(e.data).startsWith('ready'))return;
-  current=e.data==='ready:3.13';$('#stale').hidden=current;send();
+  current=e.data==='ready:3.14';$('#stale').hidden=current;send();
 });
 setTimeout(()=>$('#stale').hidden=current,5000);
 addEventListener('beforeunload',e=>{if(dirty&&(!restored||timer||saveFailed))e.preventDefault()});
@@ -284,7 +320,7 @@ async function gh(path,{method='GET',body,raw}={}){
 }
 const readWall=ref=>gh(`/contents/${DIR}wall.json?ref=${ref}`,{raw:true})
   .catch(e=>{if(e.status===404)return '[]';throw e});
-const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,thumb:t.thumb||'',w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',video:t.video||'',tags:t.tags||'',size:t.size,shape:t.shape||undefined,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
+const serialise=arr=>JSON.stringify(arr.map(t=>({src:t.path||t.src,note:t.note,id:t.id,thumb:t.thumb||'',w:t.w,h:t.h,caption:t.caption||'',text:t.text,link:t.link||'',label:t.label||'',video:t.video||'',tags:t.tags||'',size:t.size,shape:t.shape||undefined,fx:t.fx??50,fy:t.fy??50,zoom:t.zoom||1})),null,1)+'\n';
 const base64=blob=>new Promise((res,rej)=>{
   const f=new FileReader();
   f.onload=()=>res(f.result.split(',')[1]);f.onerror=rej;f.readAsDataURL(blob);
@@ -328,7 +364,7 @@ async function load(){
     const draft=await draftDB('readonly',s=>s.get(KEY)).catch(()=>null);
     let items=JSON.parse(text),message='Ready.';
     if(draft){
-      const same=draft.base===text,fresh=draft.tiles.filter(t=>t.blob&&!t.path);
+      const same=draft.base===text,fresh=draft.tiles.filter(t=>(t.blob&&!t.path)||t.unpublished);
       if(same||fresh.length){
         items=same?draft.tiles:[...fresh,...items];
         for(const t of items)if(t.blob)t.src=URL.createObjectURL(t.blob);
@@ -366,7 +402,7 @@ async function publish(){
     }
     // photos published before this version get their small copy now
     for(const t of snap){
-      if(t.blob||t.thumb||Math.max(t.w,t.h)<=SMALL||/\.gif$/i.test(t.src))continue;
+      if(t.note!==undefined||t.blob||t.thumb||Math.max(t.w,t.h)<=SMALL||/\.gif$/i.test(t.src))continue;
       const r=await fetch(t.src);
       if(!r.ok)continue;
       const full=await r.blob(),small=await smaller(await createImageBitmap(full),full.type);
@@ -386,6 +422,7 @@ async function publish(){
       const commit=await gh('/git/commits',{method:'POST',body:{message:'Update the wall',tree:made.sha,parents:[head]}});
       await gh(`/git/refs/heads/${BRANCH}`,{method:'PATCH',body:{sha:commit.sha}});
       paths.forEach((path,t)=>t.path=path);
+      snap.forEach(t=>delete t.unpublished);
       thumbs.forEach((path,t)=>t.thumb=path);
       loaded=json;dirty=serialise(tiles)!==json;store();
       $('#unsaved').hidden=!dirty;if(remember.checked)$('#key').open=false;
