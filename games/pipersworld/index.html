@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v14</title>
+<title>Piper’s Worlds: Unicorn Castle v16</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -19,7 +19,7 @@ const STRETCHES=[
   [[0,450,0],[450,800,90],[870,1130,180,1],[1200,1500,90]],
   [[0,300,0],[400,700,80,1],[780,1100,160,1],[1180,1500,0]],
   [[0,350,90],[350,700,180],[700,1050,240],[1130,1500,80]]];
-const land=[{a:0,b:500,h:0}],STARS=[];
+let land=[{a:0,b:500,h:0}],STARS=[];
 for(let n=0;n<10;n++){
   const o=500+n*1500,parts=STRETCHES[n%3].map(([a,b,h,f])=>({a:o+a,b:o+b,h,f}));
   land.push(...parts);
@@ -33,10 +33,22 @@ for(let n=0;n<10;n++){
 land.push({a:15500,b:17400,h:0});
 // Join neighbouring pieces of level ground so there is no needless hop
 for(let i=land.length-1;i>0;i--){const p=land[i-1],q=land[i];if(p.b===q.a&&p.h===q.h&&!p.f&&!q.f){p.b=q.b;land.splice(i,1);}}
-const END=17400, GATE=16300, PRINCESS=16960, KEYX=500+5*1500+950;
+// Stage 2: clouds and walk-over rainbows. arc = how high a rainbow rises
+function cloudStage(){
+  const land=[{a:0,b:700,h:0,f:1}],STARS=[];let x=700;
+  const add=(w,lift,gap,arc)=>{x+=gap;land.push({a:x,b:x+w,h:lift,f:1,arc});x+=w;};
+  for(let n=0;n<5;n++){add(900,0,0,200);add(500,0,0);add(420,80,90);add(420,150,80);add(500,0,100);add(700,0,0,150);add(500,0,0);}
+  add(1400,0,0);
+  for(const g of land.slice(0,-1))for(let sx=g.a+90;sx<g.b-50;sx+=170)
+    STARS.push([sx,G-g.h-(g.arc?g.arc*Math.sin(Math.PI*(sx-g.a)/(g.b-g.a)):0)-35]);
+  return{land,STARS,END:x,GATE:-9999,PRINCESS:x-440,KEYX:-9999};
+}
+const STAGES=[{land,STARS,END:17400,GATE:16300,PRINCESS:16960,KEYX:500+5*1500+950},cloudStage()];
+let stage=1,END,GATE,PRINCESS,KEYX;
+const topOf=(g,x)=>G-g.h-(g.arc?g.arc*Math.sin(Math.PI*Math.max(0,Math.min(1,(x-g.a)/(g.b-g.a)))):0);
 const at=x=>{let n=0;while(n<land.length-1&&x>=land[n+1].a)n++;return n;};
-const surface=x=>G-land[at(x)].h;
-let legShades=[],princess,shut,legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
+const surface=x=>topOf(land[at(x)],x);
+let mode=null,menu,armed,air,vy,safe,tufts=[],legShades=[],princess,shut,legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
 
 const DRAW={
   player(c){ // unicorn facing right
@@ -67,19 +79,19 @@ const DRAW={
 };
 function beep(f){try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start();o.stop(t+.3);}catch(e){}}
-function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
-function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE))};}catch(e){return d;}}
+function save(){try{localStorage.setItem(SAVE+stage,JSON.stringify(state));}catch(e){}}
+function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE+stage))};}catch(e){return d;}}
 // ---- Look settings: distant layers are blurred and hazed, near ones cast paper shadows ----
 const PAD=20;
 const LOOK={sun:{blur:2,haze:.22},rainbow:{blur:3,haze:.32},cloud:{blur:1.5,haze:.12,shadow:.12},hill:{blur:2.5,haze:.34,shadow:.12},
   tree:{blur:1,haze:.16,shadow:.2},near:{shadow:.34}};
 function canvas(key,w,h,draw){if(!s.textures.exists(key)){const t=s.textures.createCanvas(key,w,h);draw(t.getContext());t.refresh();}return key;}
 // Redraws a picture at its on-screen size with blur, haze and shadow
-function bake(k,w,h){
+function bake(k,w,h,style){
   const src=s.textures.get(k).getSourceImage();
   h=h||ART[k].height;w=w||Math.round(src.width*h/src.height);
-  const look=LOOK[k.replace(/\d+$/,'')]||LOOK.near, cw=Math.round(w)+PAD*2, ch=Math.round(h)+PAD*2;
-  return canvas(k+'@'+w+'x'+h,cw,ch,c=>{
+  const look=LOOK[style||k.replace(/\d+$/,'')]||LOOK.near, cw=Math.round(w)+PAD*2, ch=Math.round(h)+PAD*2;
+  return canvas(k+'@'+w+'x'+h+(style||''),cw,ch,c=>{
     const flat=document.createElement('canvas');flat.width=cw;flat.height=ch;
     const f=flat.getContext('2d');
     if(look.blur)f.filter='blur('+look.blur+'px)';
@@ -124,10 +136,41 @@ function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',
 ART.sun=ART.sun||{file:"art/sun.png",height:210};
 // TESTING: true = every refresh starts from the beginning. Set to false to keep Piper's progress.
 const FRESH_ON_REFRESH=true;
-if(FRESH_ON_REFRESH){try{localStorage.removeItem(SAVE);}catch(e){}}
+if(FRESH_ON_REFRESH){try{localStorage.removeItem(SAVE+1);localStorage.removeItem(SAVE+2);}catch(e){}}
 function preload(){for(const[k,a]of Object.entries(ART)){if(a.file)this.load.image(k,a.file);if(a.rig){const f=a.rig.folder;this.load.image(k+'-body',f+'body.png');a.rig.legs.forEach((l,i)=>this.load.image(k+'-leg'+i,f+'leg'+(i+1)+'.png'));}}}
+// ---- Start menu and Advanced Mode (manual jumping) ----
+function showMenu(){
+  const t=(x,y,str,size)=>s.add.text(x,y,str,{fontFamily:'Verdana, sans-serif',fontSize:size,color:'#fff',stroke:'#4b2a7a',strokeThickness:8}).setOrigin(.5);
+  menu=s.add.container(0,0,[s.add.rectangle(640,360,760,440,0x4b2a7a,.85),t(640,220,'Piper’s World','64px'),
+    s.add.circle(420,370,45,0x3fae49),t(420,370,'A','44px'),t(710,370,'Start','46px'),
+    s.add.circle(420,490,45,0xe0474c),t(420,490,'B','44px'),t(710,490,'Advanced Mode','46px')]).setScrollFactor(0).setDepth(6);
+}
+// Hold A to jump. A missed jump splashes, then pops back to the last ledge.
+function manual(dir,delta,jumpHeld,msg){
+  const dt=Math.min(delta,40), on=x=>land.find(g=>x>g.a-25&&x<g.b+25);
+  if(dir){
+    player.scaleX=dir*player.scaleY;msg.setText('');
+    let x=Phaser.Math.Clamp(player.x+dir*dt*.4,80,PRINCESS-130);
+    if(shut&&Math.abs(x-GATE)<90){
+      if(state.key){shut=false;gate.setTexture(bake('gateopen'));beep(523);}
+      else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
+    }
+    const wall=land.find(g=>!g.f&&x>g.a-25&&x<g.b+25&&topOf(g,x)<player.y-35);
+    if(!wall)player.x=x;
+  }
+  if(!air&&jumpHeld){air=true;vy=-1;beep(440);}
+  const g=on(player.x), before=player.y;
+  if(!air){if(g&&Math.abs(topOf(g,player.x)-player.y)<16)player.y=topOf(g,player.x);else{air=true;vy=0;}}
+  if(air){
+    vy+=.0026*dt;player.y+=vy*dt;
+    if(vy>0&&g&&before<=topOf(g,player.x)+30&&player.y>=topOf(g,player.x)){player.y=topOf(g,player.x);air=false;vy=0;save();}
+    if(player.y>G+130){player.x=safe;player.y=surface(safe);air=false;vy=0;beep(220);}
+  }
+  if(!air&&g){safe=Phaser.Math.Clamp(player.x,g.a+70,g.b-70);state.x=safe;}
+  jump=air||null;
+}
 function create(){
-  s=this;won=false;jump=null;state=load();
+  s=this;won=false;jump=null;({land,STARS,END,GATE,PRINCESS,KEYX}=STAGES[stage-1]);state=load();
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
   backdrop();
@@ -136,6 +179,8 @@ function create(){
   for(let i=0;i<3;i++)pic('rainbow',850+i*800,500).setScrollFactor(.12,0);
   for(let i=0;i<18;i++){const c=pic('cloud'+(1+i%6),120+i*270,190+(i%3)*55).setScrollFactor(.2,0);
     this.tweens.add({targets:c,x:c.x+70,duration:7000+(i%6)*600,yoyo:true,repeat:-1,ease:'Sine.inOut'});}
+  shut=false;
+  if(stage===1){
   for(let i=0;i<23;i++)pic(i%2?'hill2':'hill1',150+i*370,G+8).setScrollFactor(.4,0);
   for(let i=0;i<30;i++)pic('tree'+(1+i%3),260+i*450,G+6).setScrollFactor(.7,0);
   this.add.rectangle(0,G+60,END,100,0x4db8e8).setOrigin(0);
@@ -149,26 +194,49 @@ function create(){
   }
   shut=!(state.key&&state.x>GATE-100);
   gate=pic(shut?'gate':'gateopen',GATE,G+4);
-  land.forEach((g,n)=>{for(let x=g.a+60,i=n;x<g.b-40;x+=190,i++){
-    pic('grass'+(1+i%4),x,G-g.h+12);
-    if(i%3===0)pic('flower'+(1+i%5),x+70,G-g.h+10);
-  }});
-  pic('castle',PRINCESS+10,G);princess=pic('princess',PRINCESS,G+4);
+  tufts=[];
+  const tuft=(i,x,y,size)=>{const o=pic('grass'+(1+i%4),x,y).setScale(size);tufts.push(o);return o;};
+  land.forEach((g,n)=>{const y=G-g.h;
+    for(let x=g.a+25,i=n;x<g.b-20;x+=34,i++){
+      tuft(i,x,y+8+(i*7)%9,.8+((i*37)%10)/14);
+      if(i%3===0)tuft(i+1,x+15,y+24,.9).setDepth(3);
+    }
+    for(let x=g.a+110,i=n;x<g.b-40;x+=380,i++)pic('flower'+(1+i%5),x,y+10);
+  });
+  }else{
+    for(const g of land){
+      const w=g.b-g.a;
+      if(g.arc)this.add.image(g.a-PAD,G-g.h-g.arc-10-PAD,bake('rainbow',w,Math.round(g.arc/.85),'near')).setOrigin(0);
+      else for(let x=g.a,i=0;x<g.b-60;x+=200,i++){const cw=Math.min(300,g.b-x+30);
+        this.add.image(x-15-PAD,G-g.h-30-PAD,bake('cloud'+(1+i%6),cw,130,'near')).setOrigin(0);}
+    }
+  }
+  pic('castle',PRINCESS+10,G+4);princess=pic('princess',PRINCESS,G+4);
   stars=STARS.map(([x,y],i)=>pic('star',x,y).setVisible(!state.got.includes(i)));
-  key=pic('key',KEYX,surface(KEYX)-40).setVisible(!state.key);
+  key=stage===1?pic('key',KEYX,surface(KEYX)-40).setVisible(!state.key):{visible:false};
   player=puppet('player',state.x,surface(state.x)).setDepth(2);
   hud=words(50,'');words(110,'').setName('msg');
   this.cameras.main.setBounds(0,0,END,720).startFollow(player,true,.1,0);
   this.keys=this.input.keyboard.createCursorKeys();
+  this.extra=this.input.keyboard.addKeys('ENTER,B,X');
+  armed=false;air=false;vy=0;safe=state.x;
+  if(!mode)showMenu();
 }
 function update(time,delta){
   const pad=[...navigator.getGamepads()].find(p=>p&&p.connected), msg=s.children.getByName('msg');
   const b=i=>pad?.buttons[i]?.pressed;
+  const A=b(0)||this.extra.ENTER.isDown||this.keys.space.isDown, B=b(1)||this.extra.B.isDown;
+  for(const o of tufts)o.visible=Math.abs(o.x-player.x)<1600;
+  if(!mode){if(!A&&!B)armed=true;else if(armed){mode=A?'auto':'advanced';menu.destroy();armed=false;beep(660);}return;}
+  if(!A)armed=true;
   hud.setText('★ '+state.got.length+' / '+STARS.length+(state.key?'   🔑':''));
-  if(won){if(b(0)||this.keys.space.isDown){try{localStorage.removeItem(SAVE);}catch(e){}this.scene.restart();}return;}
+  if(won){const X=b(2)||this.extra.X.isDown;
+    if(armed&&(A||X)){try{localStorage.removeItem(SAVE+stage);}catch(e){}if(X)stage=stage%STAGES.length+1;this.scene.restart();}
+    if(!A&&!X)armed=true;return;}
   let dir=(this.keys.right.isDown||b(15))?1:(this.keys.left.isDown||b(14))?-1:0;
   if(pad&&Math.abs(pad.axes[0])>.25)dir=Math.sign(pad.axes[0]);
-  if(jump){
+  if(mode==='advanced'){manual(dir,delta,armed&&(A||this.keys.up.isDown),msg);}
+  else if(jump){
     const t=jump.t=Math.min(1,jump.t+delta/550);
     player.x=jump.x0+(jump.x1-jump.x0)*t;player.y=jump.y0+(jump.y1-jump.y0)*(jump.y1<jump.y0?t*(2-t):t*t)-400*t*(1-t);
     if(t===1){jump=null;state.x=player.x;save();}
@@ -181,16 +249,17 @@ function update(time,delta){
       else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
     }
     const n=at(player.x),g=land[n],next=land[n+dir];
-    if(next&&(dir>0?x>g.b-115:x<g.a+115)){
-      jump={x0:player.x,y0:player.y,x1:dir>0?next.a+90:next.b-90,y1:G-next.h,t:0};beep(440);
-    }else{player.x=x;state.x=x;}
+    if(next&&(next.h!==g.h||(dir>0?next.a-g.b:g.a-next.b)>1)&&(dir>0?x>g.b-115:x<g.a+115)){
+      jump={x0:player.x,y0:player.y,x1:dir>0?next.a+90:next.b-90,y1:topOf(next,dir>0?next.a+90:next.b-90),t:0};beep(440);
+    }else{player.x=x;state.x=x;player.y=surface(x);}
   }
+  player.angle=jump||air?0:Math.atan((surface(player.x+40)-surface(player.x-40))/80)*40;
   animate(time,dir!==0&&!jump);
   const near=o=>o.visible&&Math.abs(o.x-player.x)<90&&Math.abs(o.y-player.y)<200;
   stars.forEach((o,i)=>{if(near(o)){o.setVisible(false);state.got.push(i);beep(880);save();}});
   if(near(key)){key.setVisible(false);state.key=true;beep(660);save();}
-  if(player.x>=PRINCESS-160){won=true;beep(1046);s.tweens.add({targets:princess,y:princess.y-45,duration:300,yoyo:true,repeat:-1});
-    msg.setText('You reached the princess!\nPress A to play again');}
+  if(player.x>=PRINCESS-160){won=true;armed=false;beep(1046);s.tweens.add({targets:princess,y:princess.y-45,duration:300,yoyo:true,repeat:-1});
+    msg.setText('You reached the princess!\nA: play again     X: next stage');}
 }
 new Phaser.Game({type:Phaser.CANVAS,parent:'game',width:1280,height:720,backgroundColor:'#8fd3ff',
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}});
