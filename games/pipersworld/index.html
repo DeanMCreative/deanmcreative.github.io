@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v4</title>
+<title>Piper’s Worlds: Unicorn Castle v10</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -11,12 +11,32 @@
 <div id="err" style="position:fixed;top:0;left:0;right:0;z-index:9;background:#fff;color:#900;font:24px sans-serif"></div>
 <script>addEventListener("error",e=>{document.getElementById("err").textContent+="Problem: "+(e.message||("could not load "+(e.target.src||"a file")))+" (line "+(e.lineno||"?")+") ";},true);</script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
-<script src="art.js?v=4"></script>
+<script src="art.js?v=10"></script>
 <script>
-const G=560, END=4300, GATE=3400, SAVE='pipers-castle';
-const GAPS=[[900,1100],[1800,2040],[2750,2950]];
-const STARS=[[450,480],[700,480],[1000,310],[1350,480],[1600,480],[1920,310],[2250,480],[2850,310],[3150,480],[3700,480]];
-let legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
+const G=560, SAVE='pipers-castle-long';
+// Land pieces for each stretch: [start, end, height, floating]
+const STRETCHES=[
+  [[0,450,0],[450,800,90],[870,1130,180,1],[1200,1500,90]],
+  [[0,300,0],[400,700,80,1],[780,1100,160,1],[1180,1500,0]],
+  [[0,350,90],[350,700,180],[700,1050,240],[1130,1500,80]]];
+const land=[{a:0,b:500,h:0}],STARS=[];
+for(let n=0;n<10;n++){
+  const o=500+n*1500,parts=STRETCHES[n%3].map(([a,b,h,f])=>({a:o+a,b:o+b,h,f}));
+  land.push(...parts);
+  for(let i=0;i<10;i++){ // 10 stars per stretch
+    const want=o+75+i*150;
+    const spots=parts.map(g=>({x:Math.max(g.a+50,Math.min(g.b-50,want)),h:g.h}));
+    const p=spots.sort((u,v)=>Math.abs(u.x-want)-Math.abs(v.x-want))[0];
+    STARS.push([p.x,G-p.h-35]);
+  }
+}
+land.push({a:15500,b:17400,h:0});
+// Join neighbouring pieces of level ground so there is no needless hop
+for(let i=land.length-1;i>0;i--){const p=land[i-1],q=land[i];if(p.b===q.a&&p.h===q.h&&!p.f&&!q.f){p.b=q.b;land.splice(i,1);}}
+const END=17400, GATE=16300, PRINCESS=16960, KEYX=500+5*1500+950;
+const at=x=>{let n=0;while(n<land.length-1&&x>=land[n+1].a)n++;return n;};
+const surface=x=>G-land[at(x)].h;
+let princess,shut,legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
 
 const DRAW={
   player(c){ // unicorn facing right
@@ -66,20 +86,35 @@ function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',
 
 function preload(){for(const[k,a]of Object.entries(ART)){if(a.file)this.load.image(k,a.file);if(a.rig){const f=a.rig.folder;this.load.image(k+'-body',f+'body.png');a.rig.legs.forEach((l,i)=>this.load.image(k+'-leg'+i,f+'leg'+(i+1)+'.png'));}}}
 function create(){
-  this.add.text(8,696,"v4",{color:"#000"}).setScrollFactor(0).setDepth(9);
   s=this;won=false;jump=null;state=load();
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
-  else for(let x=100;x<2200;x+=420)this.add.ellipse(x,600,560,380,0xb5e8a0).setScrollFactor(.4,0);
-  let from=0;
-  for(const[a,b]of[...GAPS,[END,END]]){this.add.rectangle(from,G,a-from,160,0x4fae62).setOrigin(0);this.add.rectangle(from,G,a-from,22,0x8ddc6a).setOrigin(0);if(b>a)this.add.rectangle(a,G+50,b-a,110,0x4db8e8).setOrigin(0);from=b;}
-  pic('castle',4020,G);pic('princess',3900,G);
-  stars=STARS.map(([x,y],i)=>{const o=pic('star',x,y);o.setVisible(!state.got.includes(i));return o;});
-  key=pic('key',2450,G-40).setVisible(!state.key);
-  gate=pic('gate',GATE,G).setVisible(!(state.key&&state.x>GATE));
-  player=puppet('player',state.x,G).setDepth(2);
+  // Sky layers, far to near
+  for(let i=0;i<3;i++)pic('rainbow',850+i*800,500).setScrollFactor(.12,0);
+  for(let i=0;i<18;i++){const c=pic('cloud'+(1+i%6),120+i*270,190+(i%3)*55).setScrollFactor(.2,0);
+    this.tweens.add({targets:c,x:c.x+70,duration:7000+(i%6)*600,yoyo:true,repeat:-1,ease:'Sine.inOut'});}
+  for(let i=0;i<23;i++)pic(i%2?'hill2':'hill1',150+i*370,G+8).setScrollFactor(.4,0);
+  for(let i=0;i<30;i++)pic('tree'+(1+i%3),260+i*450,G+6).setScrollFactor(.7,0);
+  this.add.rectangle(0,G+60,END,100,0x4db8e8).setOrigin(0);
+  const strip=(k,a,b,y,tall)=>{for(let x=a;x<b;x+=300)for(let v=y;v<y+tall;v+=this.textures.get(k).getSourceImage().height){
+    this.add.image(x,v,k).setOrigin(0).setCrop(0,0,Math.min(300,b-x),y+tall-v);}};
+  for(const g of land){
+    const y=G-g.h;
+    if(g.f)this.add.image(g.a,y-12,'platform').setOrigin(0).setDisplaySize(g.b-g.a,80);
+    else{strip('dirt',g.a,g.b,y,720-y);strip('grasstop',g.a,g.b,y,36);}
+  }
+  shut=!(state.key&&state.x>GATE-100);
+  gate=pic(shut?'gate':'gateopen',GATE,G+4);
+  land.forEach((g,n)=>{for(let x=g.a+60,i=n;x<g.b-40;x+=190,i++){
+    pic('grass'+(1+i%4),x,G-g.h+12);
+    if(i%3===0)pic('flower'+(1+i%5),x+70,G-g.h+10);
+  }});
+  pic('castle',PRINCESS+10,G);princess=pic('princess',PRINCESS,G+4);
+  stars=STARS.map(([x,y],i)=>pic('star',x,y).setVisible(!state.got.includes(i)));
+  key=pic('key',KEYX,surface(KEYX)-40).setVisible(!state.key);
+  player=puppet('player',state.x,surface(state.x)).setDepth(2);
   hud=words(50,'');words(110,'').setName('msg');
-  this.cameras.main.setBounds(0,0,END,720).startFollow(player,true,.1,0,0,player.y-360);
+  this.cameras.main.setBounds(0,0,END,720).startFollow(player,true,.1,0);
   this.keys=this.input.keyboard.createCursorKeys();
 }
 function update(time,delta){
@@ -90,25 +125,28 @@ function update(time,delta){
   let dir=(this.keys.right.isDown||b(15))?1:(this.keys.left.isDown||b(14))?-1:0;
   if(pad&&Math.abs(pad.axes[0])>.25)dir=Math.sign(pad.axes[0]);
   if(jump){
-    jump.t=Math.min(1,jump.t+delta/900);
-    player.x=jump.from+(jump.to-jump.from)*jump.t;player.y=G-720*jump.t*(1-jump.t);
-    if(jump.t===1){jump=null;state.x=player.x;save();}
+    const t=jump.t=Math.min(1,jump.t+delta/800);
+    player.x=jump.x0+(jump.x1-jump.x0)*t;player.y=jump.y0+(jump.y1-jump.y0)*t-400*t*(1-t);
+    if(t===1){jump=null;state.x=player.x;save();}
   }else if(dir){
-    player.scaleX=Math.sign(dir)*player.scaleY;
-    let x=Phaser.Math.Clamp(player.x+dir*Math.min(delta,50)*.35,80,3820);
+    player.scaleX=dir*player.scaleY;
+    let x=Phaser.Math.Clamp(player.x+dir*Math.min(delta,50)*.4,80,PRINCESS-130);
     msg.setText('');
-    if(gate.visible&&Math.abs(x-GATE)<90){
-      if(state.key){gate.setVisible(false);beep(523);}
+    if(shut&&Math.abs(x-GATE)<90){
+      if(state.key){shut=false;gate.setTexture('gateopen');beep(523);}
       else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
     }
-    const g=GAPS.find(([a,z])=>x>a-60&&x<z+60);
-    if(g){jump={from:player.x,to:dir>0?g[1]+70:g[0]-70,t:0};beep(440);}else{player.x=x;state.x=x;}
+    const n=at(player.x),g=land[n],next=land[n+dir];
+    if(next&&(dir>0?x>g.b-40:x<g.a+40)){
+      jump={x0:player.x,y0:player.y,x1:dir>0?next.a+60:next.b-60,y1:G-next.h,t:0};beep(440);
+    }else{player.x=x;state.x=x;}
   }
   animate(time,dir!==0&&!jump);
   const near=o=>o.visible&&Math.abs(o.x-player.x)<90&&Math.abs(o.y-player.y)<200;
   stars.forEach((o,i)=>{if(near(o)){o.setVisible(false);state.got.push(i);beep(880);save();}});
   if(near(key)){key.setVisible(false);state.key=true;beep(660);save();}
-  if(player.x>=3780){won=true;beep(1046);msg.setText('You reached the princess!\nPress A to play again');}
+  if(player.x>=PRINCESS-160){won=true;beep(1046);s.tweens.add({targets:princess,y:princess.y-45,duration:300,yoyo:true,repeat:-1});
+    msg.setText('You reached the princess!\nPress A to play again');}
 }
 new Phaser.Game({type:Phaser.CANVAS,parent:'game',width:1280,height:720,backgroundColor:'#8fd3ff',
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}});
