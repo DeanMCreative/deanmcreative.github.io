@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v2</title>
+<title>Piper’s Worlds: Unicorn Castle v4</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -11,12 +11,12 @@
 <div id="err" style="position:fixed;top:0;left:0;right:0;z-index:9;background:#fff;color:#900;font:24px sans-serif"></div>
 <script>addEventListener("error",e=>{document.getElementById("err").textContent+="Problem: "+(e.message||("could not load "+(e.target.src||"a file")))+" (line "+(e.lineno||"?")+") ";},true);</script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
-<script src="art.js"></script>
+<script src="art.js?v=4"></script>
 <script>
 const G=560, END=4300, GATE=3400, SAVE='pipers-castle';
 const GAPS=[[900,1100],[1800,2040],[2750,2950]];
 const STARS=[[450,480],[700,480],[1000,310],[1350,480],[1600,480],[1920,310],[2250,480],[2850,310],[3150,480],[3700,480]];
-let s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
+let legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
 
 const DRAW={
   player(c){ // unicorn facing right
@@ -50,11 +50,23 @@ function beep(f){try{audio=audio||new AudioContext();const o=audio.createOscilla
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
 function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE))};}catch(e){return d;}}
 function pic(k,x,y){const i=s.add.image(x,y,k).setOrigin(.5,1);return i.setScale(ART[k].height/i.height);}
+// Builds a character from a body and swinging legs
+function puppet(k,x,y){
+  const rig=ART[k].rig;legImgs=[];
+  if(!rig||!s.textures.exists(k+'-body'))return s.add.container(x,y,[pic(k,0,0)]);
+  const body=s.add.image(0,0,k+'-body').setOrigin(.5,1),w=body.width,h=body.height;
+  legImgs=rig.legs.map(([px,py],i)=>s.add.image((px-.5)*w,(py-1)*h,k+'-leg'+i).setOrigin(px,py));
+  return s.add.container(x,y,[...legImgs,body]).setScale(ART[k].height/h);
+}
+// Walk, tuck for jumps, or stand still
+function animate(time,moving){
+  legImgs.forEach((l,i)=>{l.angle=jump?(i?-16:16):moving?Math.sin(time/110+i*Math.PI)*14:0;});
+}
 function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:'36px',color:'#fff',stroke:'#4b2a7a',strokeThickness:8,align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(5);}
 
-function preload(){for(const[k,a]of Object.entries(ART))if(a.file)this.load.image(k,a.file);}
+function preload(){for(const[k,a]of Object.entries(ART)){if(a.file)this.load.image(k,a.file);if(a.rig){const f=a.rig.folder;this.load.image(k+'-body',f+'body.png');a.rig.legs.forEach((l,i)=>this.load.image(k+'-leg'+i,f+'leg'+(i+1)+'.png'));}}}
 function create(){
-  this.add.text(8,696,"v2",{color:"#000"}).setScrollFactor(0).setDepth(9);
+  this.add.text(8,696,"v4",{color:"#000"}).setScrollFactor(0).setDepth(9);
   s=this;won=false;jump=null;state=load();
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
@@ -65,7 +77,7 @@ function create(){
   stars=STARS.map(([x,y],i)=>{const o=pic('star',x,y);o.setVisible(!state.got.includes(i));return o;});
   key=pic('key',2450,G-40).setVisible(!state.key);
   gate=pic('gate',GATE,G).setVisible(!(state.key&&state.x>GATE));
-  player=pic('player',state.x,G).setDepth(2);
+  player=puppet('player',state.x,G).setDepth(2);
   hud=words(50,'');words(110,'').setName('msg');
   this.cameras.main.setBounds(0,0,END,720).startFollow(player,true,.1,0,0,player.y-360);
   this.keys=this.input.keyboard.createCursorKeys();
@@ -82,7 +94,7 @@ function update(time,delta){
     player.x=jump.from+(jump.to-jump.from)*jump.t;player.y=G-720*jump.t*(1-jump.t);
     if(jump.t===1){jump=null;state.x=player.x;save();}
   }else if(dir){
-    player.flipX=dir<0;
+    player.scaleX=Math.sign(dir)*player.scaleY;
     let x=Phaser.Math.Clamp(player.x+dir*Math.min(delta,50)*.35,80,3820);
     msg.setText('');
     if(gate.visible&&Math.abs(x-GATE)<90){
@@ -92,6 +104,7 @@ function update(time,delta){
     const g=GAPS.find(([a,z])=>x>a-60&&x<z+60);
     if(g){jump={from:player.x,to:dir>0?g[1]+70:g[0]-70,t:0};beep(440);}else{player.x=x;state.x=x;}
   }
+  animate(time,dir!==0&&!jump);
   const near=o=>o.visible&&Math.abs(o.x-player.x)<90&&Math.abs(o.y-player.y)<200;
   stars.forEach((o,i)=>{if(near(o)){o.setVisible(false);state.got.push(i);beep(880);save();}});
   if(near(key)){key.setVisible(false);state.key=true;beep(660);save();}
