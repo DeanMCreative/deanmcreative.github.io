@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v13</title>
+<title>Piper’s Worlds: Unicorn Castle v14</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -122,6 +122,9 @@ function animate(time,moving){
 function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:'36px',color:'#fff',stroke:'#4b2a7a',strokeThickness:8,align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(5);}
 
 ART.sun=ART.sun||{file:"art/sun.png",height:210};
+// TESTING: true = every refresh starts from the beginning. Set to false to keep Piper's progress.
+const FRESH_ON_REFRESH=true;
+if(FRESH_ON_REFRESH){try{localStorage.removeItem(SAVE);}catch(e){}}
 function preload(){for(const[k,a]of Object.entries(ART)){if(a.file)this.load.image(k,a.file);if(a.rig){const f=a.rig.folder;this.load.image(k+'-body',f+'body.png');a.rig.legs.forEach((l,i)=>this.load.image(k+'-leg'+i,f+'leg'+(i+1)+'.png'));}}}
 function create(){
   s=this;won=false;jump=null;state=load();
