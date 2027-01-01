@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v12</title>
+<title>Piper’s Worlds: Unicorn Castle v13</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -71,7 +71,7 @@ function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}
 function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE))};}catch(e){return d;}}
 // ---- Look settings: distant layers are blurred and hazed, near ones cast paper shadows ----
 const PAD=20;
-const LOOK={sun:{},rainbow:{blur:3,haze:.32},cloud:{blur:1.5,haze:.12,shadow:.12},hill:{blur:2.5,haze:.34,shadow:.12},
+const LOOK={sun:{blur:2,haze:.22},rainbow:{blur:3,haze:.32},cloud:{blur:1.5,haze:.12,shadow:.12},hill:{blur:2.5,haze:.34,shadow:.12},
   tree:{blur:1,haze:.16,shadow:.2},near:{shadow:.34}};
 function canvas(key,w,h,draw){if(!s.textures.exists(key)){const t=s.textures.createCanvas(key,w,h);draw(t.getContext());t.refresh();}return key;}
 // Redraws a picture at its on-screen size with blur, haze and shadow
@@ -128,7 +128,7 @@ function create(){
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
   backdrop();
-  pic('sun',1150,245).setScrollFactor(0).setDepth(-2.5);
+  pic('sun',1150,245).setScrollFactor(0).setDepth(-2.5).setAlpha(.72);
   // Sky layers, far to near
   for(let i=0;i<3;i++)pic('rainbow',850+i*800,500).setScrollFactor(.12,0);
   for(let i=0;i<18;i++){const c=pic('cloud'+(1+i%6),120+i*270,190+(i%3)*55).setScrollFactor(.2,0);
@@ -136,12 +136,13 @@ function create(){
   for(let i=0;i<23;i++)pic(i%2?'hill2':'hill1',150+i*370,G+8).setScrollFactor(.4,0);
   for(let i=0;i<30;i++)pic('tree'+(1+i%3),260+i*450,G+6).setScrollFactor(.7,0);
   this.add.rectangle(0,G+60,END,100,0x4db8e8).setOrigin(0);
-  const strip=(k,a,b,y,tall)=>{for(let x=a;x<b;x+=300)for(let v=y;v<y+tall;v+=this.textures.get(k).getSourceImage().height){
-    this.add.image(x,v,k).setOrigin(0).setCrop(0,0,Math.min(300,b-x),y+tall-v);}};
+  const strip=(k,a,b,y,tall)=>{const src=this.textures.get(k).getSourceImage(),w=src.width,th=src.height;
+    for(let x=a;x<b;x+=w)for(let v=y;v<y+tall;v+=th)this.add.image(x,v,k).setOrigin(0).setCrop(0,0,Math.min(w,b-x),y+tall-v);};
+  canvas('edge',8,14,c=>{const f=c.createLinearGradient(0,0,0,14);f.addColorStop(0,'rgba(45,20,75,0)');f.addColorStop(1,'rgba(45,20,75,0.2)');c.fillStyle=f;c.fillRect(0,0,8,14);});
   for(const g of land){
     const y=G-g.h;
     if(g.f)this.add.image(g.a-PAD,y-12-PAD,bake('platform',g.b-g.a,80)).setOrigin(0);
-    else{this.add.rectangle(g.a+7,y-7,g.b-g.a,720-y,0x2d144b,.2).setOrigin(0);strip('dirt',g.a,g.b,y,720-y);strip('grasstop',g.a,g.b,y,36);}
+    else{this.add.image(g.a,y,'edge').setOrigin(0,1).setDisplaySize(g.b-g.a,14);strip('dirt',g.a,g.b,y,720-y);strip('grasstop',g.a,g.b,y,36);}
   }
   shut=!(state.key&&state.x>GATE-100);
   gate=pic(shut?'gate':'gateopen',GATE,G+4);
@@ -166,7 +167,7 @@ function update(time,delta){
   if(pad&&Math.abs(pad.axes[0])>.25)dir=Math.sign(pad.axes[0]);
   if(jump){
     const t=jump.t=Math.min(1,jump.t+delta/550);
-    player.x=jump.x0+(jump.x1-jump.x0)*t;player.y=jump.y0+(jump.y1-jump.y0)*t-400*t*(1-t);
+    player.x=jump.x0+(jump.x1-jump.x0)*t;player.y=jump.y0+(jump.y1-jump.y0)*(jump.y1<jump.y0?t*(2-t):t*t)-400*t*(1-t);
     if(t===1){jump=null;state.x=player.x;save();}
   }else if(dir){
     player.scaleX=dir*player.scaleY;
@@ -177,8 +178,8 @@ function update(time,delta){
       else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
     }
     const n=at(player.x),g=land[n],next=land[n+dir];
-    if(next&&(dir>0?x>g.b-40:x<g.a+40)){
-      jump={x0:player.x,y0:player.y,x1:dir>0?next.a+60:next.b-60,y1:G-next.h,t:0};beep(440);
+    if(next&&(dir>0?x>g.b-115:x<g.a+115)){
+      jump={x0:player.x,y0:player.y,x1:dir>0?next.a+90:next.b-90,y1:G-next.h,t:0};beep(440);
     }else{player.x=x;state.x=x;}
   }
   animate(time,dir!==0&&!jump);
