@@ -3,65 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: controller test</title>
-<style>
-html,body{margin:0;height:100%;background:#173f5f;overflow:hidden}
-#game{width:100%;height:100%}
-</style>
+<title>Piper’s Worlds: Unicorn Castle</title>
+<style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
 <div id="game"></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script src="art.js"></script>
 <script>
-const NAMES=['A','B','X','Y','LB','RB','LT','RT','View','Menu','Left stick','Right stick','Up','Down','Left','Right','Xbox'];
-let player,status,buttons,stars,count=0;
+const G=560, END=4300, GATE=3400, SAVE='pipers-castle';
+const GAPS=[[900,1100],[1800,2040],[2750,2950]];
+const STARS=[[450,480],[700,480],[1000,310],[1350,480],[1600,480],[1920,310],[2250,480],[2850,310],[3150,480],[3700,480]];
+let s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
 
-// Draw a placeholder for any art that has no picture file
-function placeholder(s,key,colour,round){
-  if(s.textures.exists(key))return;
-  const g=s.make.graphics({add:false});
-  g.fillStyle(colour);
-  round?g.fillCircle(64,64,60):g.fillRoundedRect(4,4,120,120,36);
-  if(key==='player'){g.fillStyle(0x173f5f);g.fillCircle(44,50,10);g.fillCircle(84,50,10);}
-  g.generateTexture(key,128,128);g.destroy();
-}
-// Fit any picture inside a box without stretching it
-function fit(img,size){img.setScale(size/Math.max(img.width,img.height));}
+const DRAW={
+  player(c){ // unicorn facing right
+    const R=(col,x,y,w,h)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,10);c.fill();};
+    ['#ff7eb6','#ffd447','#7ee0c3'].forEach((col,i)=>R(col,2+i*6,52+i*8,30,16));
+    [36,56,84,104].forEach(x=>R('#fff',x,100,14,48));
+    R('#fff',30,66,94,50);R('#fff',96,34,28,60);R('#fff',98,24,50,36);
+    R('#b88cff',86,28,18,56);
+    c.fillStyle='#ffc93c';c.beginPath();c.moveTo(112,28);c.lineTo(130,0);c.lineTo(128,28);c.fill();
+    R('#33235c',124,34,8,10);
+  },
+  princess(c){
+    c.fillStyle='#ff6fae';c.beginPath();c.moveTo(75,60);c.lineTo(135,150);c.lineTo(15,150);c.fill();
+    c.fillStyle='#ffd9b8';c.beginPath();c.arc(75,52,28,0,7);c.fill();
+    c.fillStyle='#ffc93c';c.beginPath();c.moveTo(48,32);[[48,2],[62,18],[75,0],[88,18],[102,2],[102,32]].forEach(p=>c.lineTo(...p));c.fill();
+    c.fillStyle='#33235c';c.fillRect(62,48,7,7);c.fillRect(82,48,7,7);
+  },
+  star(c){c.fillStyle='#ffd021';c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();
+    for(let i=0;i<10;i++){const r=i%2?32:70,a=i*Math.PI/5-Math.PI/2;c.lineTo(75+r*Math.cos(a),78+r*Math.sin(a));}
+    c.closePath();c.fill();c.stroke();},
+  key(c){c.strokeStyle='#e89b00';c.lineWidth=18;c.beginPath();c.arc(40,75,28,0,7);c.moveTo(68,75);c.lineTo(140,75);c.lineTo(140,110);c.moveTo(110,75);c.lineTo(110,105);c.stroke();},
+  gate(c){c.fillStyle='#8a4fbf';c.fillRect(20,20,110,130);c.fillStyle='#ffd021';for(let x=30;x<130;x+=24)c.fillRect(x,0,8,150);c.fillRect(20,70,110,10);},
+  castle(c){
+    c.fillStyle='#f4e9ff';c.fillRect(30,60,90,90);c.fillRect(5,40,35,110);c.fillRect(110,40,35,110);
+    c.fillStyle='#ff6fae';[[22,40],[127,40],[75,60]].forEach(([x,y])=>{c.beginPath();c.moveTo(x-24,y);c.lineTo(x,y-40);c.lineTo(x+24,y);c.fill();});
+    c.fillStyle='#8a4fbf';c.beginPath();c.roundRect(58,100,34,50,[17,17,0,0]);c.fill();
+  }
+};
+function beep(f){try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start();o.stop(t+.3);}catch(e){}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
+function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE))};}catch(e){return d;}}
+function pic(k,x,y){const i=s.add.image(x,y,k).setOrigin(.5,1);return i.setScale(ART[k].height/i.height);}
+function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:'36px',color:'#fff',stroke:'#4b2a7a',strokeThickness:8,align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(5);}
 
-function preload(){
-  for(const [key,a] of Object.entries(ART)) if(a.file) this.load.image(key,a.file);
-}
+function preload(){for(const[k,a]of Object.entries(ART))if(a.file)this.load.image(k,a.file);}
 function create(){
-  placeholder(this,'player',0xff8a5b,false);
-  placeholder(this,'star',0xffd447,true);
-  this.add.rectangle(640,620,1280,200,0x3caa6b);
-  const text=(y,t,size)=>this.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:size,color:'#ffffff',align:'center',wordWrap:{width:1150}}).setOrigin(0.5);
-  text(70,'Move with the left stick and press some buttons','36px');
-  status=text(140,'Press A to wake the controller','28px');
-  buttons=text(200,'','28px');
-  stars=[250,450,850,1050].map(x=>{const s=this.add.image(x,460,'star');fit(s,60);return s;});
-  player=this.add.image(640,460,'player');fit(player,ART.player.size);
+  s=this;won=false;jump=null;state=load();
+  for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
+  if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
+  else for(let x=100;x<2200;x+=420)this.add.ellipse(x,600,560,380,0xb5e8a0).setScrollFactor(.4,0);
+  let from=0;
+  for(const[a,b]of[...GAPS,[END,END]]){this.add.rectangle(from,G,a-from,160,0x4fae62).setOrigin(0);this.add.rectangle(from,G,a-from,22,0x8ddc6a).setOrigin(0);if(b>a)this.add.rectangle(a,G+50,b-a,110,0x4db8e8).setOrigin(0);from=b;}
+  pic('castle',4020,G);pic('princess',3900,G);
+  stars=STARS.map(([x,y],i)=>{const o=pic('star',x,y);o.setVisible(!state.got.includes(i));return o;});
+  key=pic('key',2450,G-40).setVisible(!state.key);
+  gate=pic('gate',GATE,G).setVisible(!(state.key&&state.x>GATE));
+  player=pic('player',state.x,G).setDepth(2);
+  hud=words(50,'');words(110,'').setName('msg');
+  this.cameras.main.setBounds(0,0,END,720).startFollow(player,true,.1,0,0,player.y-360);
   this.keys=this.input.keyboard.createCursorKeys();
 }
 function update(time,delta){
-  const pad=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
-  let x=(this.keys.right.isDown?1:0)-(this.keys.left.isDown?1:0);
-  if(pad){
-    const down=pad.buttons.map((b,i)=>b.pressed?(NAMES[i]||'Button '+i):null).filter(Boolean);
-    const ax=pad.axes[0]||0;
-    if(Math.abs(ax)>0.2)x=ax;
-    if(pad.buttons[14]?.pressed)x=-1;
-    if(pad.buttons[15]?.pressed)x=1;
-    status.setText('Controller found. Stick: '+ax.toFixed(2));
-    buttons.setText(down.length?'Pressing: '+down.join(', '):'No buttons pressed');
-  }else{status.setText('Press A to wake the controller');buttons.setText('');}
-  player.x=Phaser.Math.Clamp(player.x+x*delta*0.5,60,1220);
-  if(x)player.flipX=x<0;
-  for(const s of stars) if(s.visible&&Math.abs(s.x-player.x)<80){s.visible=false;count++;}
-  if(count===stars.length){count=0;this.time.delayedCall(1200,()=>stars.forEach(s=>s.visible=true));}
+  const pad=[...navigator.getGamepads()].find(p=>p&&p.connected), msg=s.children.getByName('msg');
+  const b=i=>pad?.buttons[i]?.pressed;
+  hud.setText('★ '+state.got.length+' / '+STARS.length+(state.key?'   🔑':''));
+  if(won){if(b(0)||this.keys.space.isDown){try{localStorage.removeItem(SAVE);}catch(e){}this.scene.restart();}return;}
+  let dir=(this.keys.right.isDown||b(15))?1:(this.keys.left.isDown||b(14))?-1:0;
+  if(pad&&Math.abs(pad.axes[0])>.25)dir=Math.sign(pad.axes[0]);
+  if(jump){
+    jump.t=Math.min(1,jump.t+delta/900);
+    player.x=jump.from+(jump.to-jump.from)*jump.t;player.y=G-720*jump.t*(1-jump.t);
+    if(jump.t===1){jump=null;state.x=player.x;save();}
+  }else if(dir){
+    player.flipX=dir<0;
+    let x=Phaser.Math.Clamp(player.x+dir*Math.min(delta,50)*.35,80,3820);
+    msg.setText('');
+    if(gate.visible&&Math.abs(x-GATE)<90){
+      if(state.key){gate.setVisible(false);beep(523);}
+      else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
+    }
+    const g=GAPS.find(([a,z])=>x>a-60&&x<z+60);
+    if(g){jump={from:player.x,to:dir>0?g[1]+70:g[0]-70,t:0};beep(440);}else{player.x=x;state.x=x;}
+  }
+  const near=o=>o.visible&&Math.abs(o.x-player.x)<90&&Math.abs(o.y-player.y)<200;
+  stars.forEach((o,i)=>{if(near(o)){o.setVisible(false);state.got.push(i);beep(880);save();}});
+  if(near(key)){key.setVisible(false);state.key=true;beep(660);save();}
+  if(player.x>=3780){won=true;beep(1046);msg.setText('You reached the princess!\nPress A to play again');}
 }
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:1280,height:720,backgroundColor:'#173f5f',
+new Phaser.Game({type:Phaser.AUTO,parent:'game',width:1280,height:720,backgroundColor:'#8fd3ff',
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}});
 </script>
 </body>
