@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle</title>
+<title>Piper’s Worlds: Unicorn Castle v2</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
 <div id="game"></div>
+<div id="err" style="position:fixed;top:0;left:0;right:0;z-index:9;background:#fff;color:#900;font:24px sans-serif"></div>
+<script>addEventListener("error",e=>{document.getElementById("err").textContent+="Problem: "+(e.message||("could not load "+(e.target.src||"a file")))+" (line "+(e.lineno||"?")+") ";},true);</script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
 <script src="art.js"></script>
 <script>
@@ -52,6 +54,7 @@ function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',
 
 function preload(){for(const[k,a]of Object.entries(ART))if(a.file)this.load.image(k,a.file);}
 function create(){
+  this.add.text(8,696,"v2",{color:"#000"}).setScrollFactor(0).setDepth(9);
   s=this;won=false;jump=null;state=load();
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
@@ -94,7 +97,7 @@ function update(time,delta){
   if(near(key)){key.setVisible(false);state.key=true;beep(660);save();}
   if(player.x>=3780){won=true;beep(1046);msg.setText('You reached the princess!\nPress A to play again');}
 }
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:1280,height:720,backgroundColor:'#8fd3ff',
+new Phaser.Game({type:Phaser.CANVAS,parent:'game',width:1280,height:720,backgroundColor:'#8fd3ff',
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}});
 </script>
 </body>
