@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v10</title>
+<title>Piper’s Worlds: Unicorn Castle v11</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -11,7 +11,7 @@
 <div id="err" style="position:fixed;top:0;left:0;right:0;z-index:9;background:#fff;color:#900;font:24px sans-serif"></div>
 <script>addEventListener("error",e=>{document.getElementById("err").textContent+="Problem: "+(e.message||("could not load "+(e.target.src||"a file")))+" (line "+(e.lineno||"?")+") ";},true);</script>
 <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
-<script src="art.js?v=10"></script>
+<script src="art.js?v=11"></script>
 <script>
 const G=560, SAVE='pipers-castle-long';
 // Land pieces for each stretch: [start, end, height, floating]
@@ -36,7 +36,7 @@ for(let i=land.length-1;i>0;i--){const p=land[i-1],q=land[i];if(p.b===q.a&&p.h==
 const END=17400, GATE=16300, PRINCESS=16960, KEYX=500+5*1500+950;
 const at=x=>{let n=0;while(n<land.length-1&&x>=land[n+1].a)n++;return n;};
 const surface=x=>G-land[at(x)].h;
-let princess,shut,legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
+let legShades=[],princess,shut,legImgs=[],s,player,key,gate,stars,hud,jump=null,state,won=false,audio;
 
 const DRAW={
   player(c){ // unicorn facing right
@@ -69,18 +69,55 @@ function beep(f){try{audio=audio||new AudioContext();const o=audio.createOscilla
   o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(audio.destination);o.start();o.stop(t+.3);}catch(e){}}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(state));}catch(e){}}
 function load(){const d={x:150,got:[],key:false};try{return{...d,...JSON.parse(localStorage.getItem(SAVE))};}catch(e){return d;}}
-function pic(k,x,y){const i=s.add.image(x,y,k).setOrigin(.5,1);return i.setScale(ART[k].height/i.height);}
+// ---- Look settings: distant layers are blurred and hazed, near ones cast paper shadows ----
+const PAD=20;
+const LOOK={rainbow:{blur:3,haze:.32},cloud:{blur:1.5,haze:.12,shadow:.12},hill:{blur:2.5,haze:.34,shadow:.12},
+  tree:{blur:1,haze:.16,shadow:.2},near:{shadow:.34}};
+function canvas(key,w,h,draw){if(!s.textures.exists(key)){const t=s.textures.createCanvas(key,w,h);draw(t.getContext());t.refresh();}return key;}
+// Redraws a picture at its on-screen size with blur, haze and shadow
+function bake(k,w,h){
+  const src=s.textures.get(k).getSourceImage();
+  h=h||ART[k].height;w=w||Math.round(src.width*h/src.height);
+  const look=LOOK[k.replace(/\d+$/,'')]||LOOK.near, cw=Math.round(w)+PAD*2, ch=Math.round(h)+PAD*2;
+  return canvas(k+'@'+w+'x'+h,cw,ch,c=>{
+    const flat=document.createElement('canvas');flat.width=cw;flat.height=ch;
+    const f=flat.getContext('2d');
+    if(look.blur)f.filter='blur('+look.blur+'px)';
+    f.drawImage(src,PAD,PAD,w,h);
+    f.filter='none';
+    if(look.haze){f.globalCompositeOperation='source-atop';f.fillStyle='rgba(140,180,225,'+look.haze+')';f.fillRect(0,0,cw,ch);}
+    if(look.shadow){c.shadowColor='rgba(45,20,75,'+look.shadow+')';c.shadowBlur=7;c.shadowOffsetX=6;c.shadowOffsetY=7;}
+    c.drawImage(flat,0,0);
+  });
+}
+function pic(k,x,y){const key=bake(k),t=s.textures.get(key).getSourceImage();return s.add.image(x,y,key).setOrigin(.5,1-PAD/t.height);}
+// Dark soft copy of a character part, drawn behind the puppet
+function shade(k){const src=s.textures.get(k).getSourceImage();
+  return canvas(k+'-shade',src.width,src.height,c=>{c.filter='blur(5px)';c.drawImage(src,0,0);c.filter='none';
+    c.globalCompositeOperation='source-in';c.fillStyle='#2d144b';c.fillRect(0,0,src.width,src.height);});}
+function backdrop(){
+  canvas('sky',1280,720,c=>{const g=c.createLinearGradient(0,0,0,600);
+    g.addColorStop(0,'#69b4f0');g.addColorStop(.65,'#b9e2ff');g.addColorStop(1,'#ffe6d6');c.fillStyle=g;c.fillRect(0,0,1280,720);});
+  canvas('paper',1280,720,c=>{const g=c.createRadialGradient(640,340,380,640,340,820);
+    g.addColorStop(0,'rgba(255,235,200,0.03)');g.addColorStop(1,'rgba(50,25,80,0.28)');c.fillStyle=g;c.fillRect(0,0,1280,720);
+    for(let i=0;i<14000;i++){c.fillStyle=i%2?'rgba(255,255,255,0.10)':'rgba(70,40,30,0.07)';c.fillRect(Math.random()*1280,Math.random()*720,2,2);}});
+  s.add.image(0,0,'sky').setOrigin(0).setScrollFactor(0).setDepth(-3);
+  s.add.image(0,0,'paper').setOrigin(0).setScrollFactor(0).setDepth(4);
+}
 // Builds a character from a body and swinging legs
 function puppet(k,x,y){
-  const rig=ART[k].rig;legImgs=[];
+  const rig=ART[k].rig;legImgs=[];legShades=[];
   if(!rig||!s.textures.exists(k+'-body'))return s.add.container(x,y,[pic(k,0,0)]);
   const body=s.add.image(0,0,k+'-body').setOrigin(.5,1),w=body.width,h=body.height;
   legImgs=rig.legs.map(([px,py],i)=>s.add.image((px-.5)*w,(py-1)*h,k+'-leg'+i).setOrigin(px,py));
-  return s.add.container(x,y,[...legImgs,body]).setScale(ART[k].height/h);
+  const parts=[...legImgs,body];
+  const shades=parts.map((p,i)=>s.add.image(p.x+14,p.y+16,shade(i<legImgs.length?k+'-leg'+i:k+'-body')).setOrigin(p.originX,p.originY).setAlpha(.28));
+  legShades=shades.slice(0,-1);
+  return s.add.container(x,y,[...shades,...parts]).setScale(ART[k].height/h);
 }
 // Walk, tuck for jumps, or stand still
 function animate(time,moving){
-  legImgs.forEach((l,i)=>{l.angle=jump?(i?-16:16):moving?Math.sin(time/110+i*Math.PI)*14:0;});
+  legImgs.forEach((l,i)=>{l.angle=jump?(i?-16:16):moving?Math.sin(time/110+i*Math.PI)*14:0;if(legShades[i])legShades[i].angle=l.angle;});
 }
 function words(y,t){return s.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:'36px',color:'#fff',stroke:'#4b2a7a',strokeThickness:8,align:'center'}).setOrigin(.5).setScrollFactor(0).setDepth(5);}
 
@@ -89,6 +126,7 @@ function create(){
   s=this;won=false;jump=null;state=load();
   for(const k in DRAW){if(this.textures.exists(k))continue;const t=this.textures.createCanvas(k,150,150);DRAW[k](t.getContext());t.refresh();}
   if(this.textures.exists('background'))this.add.image(0,0,'background').setOrigin(0).setScale(720/this.textures.get('background').getSourceImage().height).setScrollFactor(.2,0);
+  backdrop();
   // Sky layers, far to near
   for(let i=0;i<3;i++)pic('rainbow',850+i*800,500).setScrollFactor(.12,0);
   for(let i=0;i<18;i++){const c=pic('cloud'+(1+i%6),120+i*270,190+(i%3)*55).setScrollFactor(.2,0);
@@ -100,8 +138,8 @@ function create(){
     this.add.image(x,v,k).setOrigin(0).setCrop(0,0,Math.min(300,b-x),y+tall-v);}};
   for(const g of land){
     const y=G-g.h;
-    if(g.f)this.add.image(g.a,y-12,'platform').setOrigin(0).setDisplaySize(g.b-g.a,80);
-    else{strip('dirt',g.a,g.b,y,720-y);strip('grasstop',g.a,g.b,y,36);}
+    if(g.f)this.add.image(g.a-PAD,y-12-PAD,bake('platform',g.b-g.a,80)).setOrigin(0);
+    else{this.add.rectangle(g.a+7,y-7,g.b-g.a,720-y,0x2d144b,.2).setOrigin(0);strip('dirt',g.a,g.b,y,720-y);strip('grasstop',g.a,g.b,y,36);}
   }
   shut=!(state.key&&state.x>GATE-100);
   gate=pic(shut?'gate':'gateopen',GATE,G+4);
@@ -125,7 +163,7 @@ function update(time,delta){
   let dir=(this.keys.right.isDown||b(15))?1:(this.keys.left.isDown||b(14))?-1:0;
   if(pad&&Math.abs(pad.axes[0])>.25)dir=Math.sign(pad.axes[0]);
   if(jump){
-    const t=jump.t=Math.min(1,jump.t+delta/800);
+    const t=jump.t=Math.min(1,jump.t+delta/550);
     player.x=jump.x0+(jump.x1-jump.x0)*t;player.y=jump.y0+(jump.y1-jump.y0)*t-400*t*(1-t);
     if(t===1){jump=null;state.x=player.x;save();}
   }else if(dir){
@@ -133,7 +171,7 @@ function update(time,delta){
     let x=Phaser.Math.Clamp(player.x+dir*Math.min(delta,50)*.4,80,PRINCESS-130);
     msg.setText('');
     if(shut&&Math.abs(x-GATE)<90){
-      if(state.key){shut=false;gate.setTexture('gateopen');beep(523);}
+      if(state.key){shut=false;gate.setTexture(bake('gateopen'));beep(523);}
       else{x=Math.min(x,GATE-90);msg.setText('Find the golden key');}
     }
     const n=at(player.x),g=land[n],next=land[n+dir];
