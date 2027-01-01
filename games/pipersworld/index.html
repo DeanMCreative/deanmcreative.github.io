@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piper’s Worlds: controller test</title>
+<style>
+html,body{margin:0;height:100%;background:#173f5f;overflow:hidden}
+#game{width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+<script src="art.js"></script>
+<script>
+const NAMES=['A','B','X','Y','LB','RB','LT','RT','View','Menu','Left stick','Right stick','Up','Down','Left','Right','Xbox'];
+let player,status,buttons,stars,count=0;
+
+// Draw a placeholder for any art that has no picture file
+function placeholder(s,key,colour,round){
+  if(s.textures.exists(key))return;
+  const g=s.make.graphics({add:false});
+  g.fillStyle(colour);
+  round?g.fillCircle(64,64,60):g.fillRoundedRect(4,4,120,120,36);
+  if(key==='player'){g.fillStyle(0x173f5f);g.fillCircle(44,50,10);g.fillCircle(84,50,10);}
+  g.generateTexture(key,128,128);g.destroy();
+}
+// Fit any picture inside a box without stretching it
+function fit(img,size){img.setScale(size/Math.max(img.width,img.height));}
+
+function preload(){
+  for(const [key,a] of Object.entries(ART)) if(a.file) this.load.image(key,a.file);
+}
+function create(){
+  placeholder(this,'player',0xff8a5b,false);
+  placeholder(this,'star',0xffd447,true);
+  this.add.rectangle(640,620,1280,200,0x3caa6b);
+  const text=(y,t,size)=>this.add.text(640,y,t,{fontFamily:'Verdana, sans-serif',fontSize:size,color:'#ffffff',align:'center',wordWrap:{width:1150}}).setOrigin(0.5);
+  text(70,'Move with the left stick and press some buttons','36px');
+  status=text(140,'Press A to wake the controller','28px');
+  buttons=text(200,'','28px');
+  stars=[250,450,850,1050].map(x=>{const s=this.add.image(x,460,'star');fit(s,60);return s;});
+  player=this.add.image(640,460,'player');fit(player,ART.player.size);
+  this.keys=this.input.keyboard.createCursorKeys();
+}
+function update(time,delta){
+  const pad=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);
+  let x=(this.keys.right.isDown?1:0)-(this.keys.left.isDown?1:0);
+  if(pad){
+    const down=pad.buttons.map((b,i)=>b.pressed?(NAMES[i]||'Button '+i):null).filter(Boolean);
+    const ax=pad.axes[0]||0;
+    if(Math.abs(ax)>0.2)x=ax;
+    if(pad.buttons[14]?.pressed)x=-1;
+    if(pad.buttons[15]?.pressed)x=1;
+    status.setText('Controller found. Stick: '+ax.toFixed(2));
+    buttons.setText(down.length?'Pressing: '+down.join(', '):'No buttons pressed');
+  }else{status.setText('Press A to wake the controller');buttons.setText('');}
+  player.x=Phaser.Math.Clamp(player.x+x*delta*0.5,60,1220);
+  if(x)player.flipX=x<0;
+  for(const s of stars) if(s.visible&&Math.abs(s.x-player.x)<80){s.visible=false;count++;}
+  if(count===stars.length){count=0;this.time.delayedCall(1200,()=>stars.forEach(s=>s.visible=true));}
+}
+new Phaser.Game({type:Phaser.AUTO,parent:'game',width:1280,height:720,backgroundColor:'#173f5f',
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload,create,update}});
+</script>
+</body>
+</html>
