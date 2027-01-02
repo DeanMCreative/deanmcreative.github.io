@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piper’s Village v7</title>
+<style>html,body{margin:0;height:100%;background:#234;display:grid;place-items:center}canvas{width:min(100vw,177.78vh);aspect-ratio:16/9;touch-action:none}</style>
+</head>
+<body>
+<canvas width="1280" height="720"></canvas>
+<script src="art.js?v=2"></script>
+<script>
+const c=document.querySelector('canvas'),x=c.getContext('2d');
+// Map 1: Back yard. Outlines are traced from the paper plan (pixel positions on the photo)
+const TILE=48,SCALE=2.8,LEFT=640,TOP=40;
+const COLS=Math.ceil((1650-LEFT)*SCALE/TILE),ROWS=Math.ceil((1500-TOP)*SCALE/TILE),W=COLS*TILE,H=ROWS*TILE,VW=1280,VH=720;
+const BORDER='675,295 780,285 765,258 1080,82 1190,262 1243,235 1400,497 1568,493 1605,1450 730,1435';
+// Later shapes paint over earlier ones
+const SHAPES=[
+ ['concrete',BORDER],
+ ['dirt','710,690 752,690 772,1072 940,1065 990,1100 755,1120 775,1390 1270,1380 1318,1445 730,1445'],
+ ['dirt','800,760 868,755 945,900 812,905'],
+ ['dirt','1365,1232 1545,1295 1440,1350'],
+ ['grass','810,915 975,912 995,1085 940,1060 812,1060'],
+ ['grass','1030,915 1395,690 1350,760 1335,890 1270,1060 1180,1140 1090,1165 1045,1100'],
+ ['roof','770,262 1082,85 1190,262 1243,235 1400,500 1295,545 1395,690 1340,715 1015,915 858,645 945,592 780,290'],
+ ['garage','752,1125 1015,1108 1028,1385 775,1390'],
+ ['shed','1243,1305 1365,1230 1440,1340 1310,1420'],
+ ['garden','1310,1428 1600,1265 1605,1450']
+];
+const pts=p=>p.split(' ').map(q=>q.split(',').map(n=>+n)).map(([a,b])=>[(a-LEFT)*SCALE,(b-TOP)*SCALE]);
+const inside=(a,b,p)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j];
+  if((ay>b)!==(by>b)&&a<(bx-ax)*(b-ay)/(by-ay)+ax)hit=!hit;}return hit;};
+const shapes=SHAPES.map(([t,p])=>[t,pts(p)]),of=t=>shapes.filter(s=>s[0]===t).map(s=>s[1]);
+const yard=of('concrete')[0],solid=['roof','garage','shed','garden'].flatMap(of);
+
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const canvas=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
+const ground=canvas(),roofs=canvas();let g=ground.getContext('2d');
+const path=(p,dy=0)=>{g.beginPath();p.forEach(([a,b])=>g.lineTo(a,b+dy));g.closePath();};
+const shape=(p,fill,line=8,col='#33241c',dy=0)=>{path(p,dy);if(fill){g.fillStyle=fill;g.fill();}if(line){g.lineWidth=line;g.strokeStyle=col;g.stroke();}};
+// Pixel texture: a 32 x 32 tile drawn at 3x
+function texture(type,img){
+  if(!img){img=canvas();img.width=img.height=32;const q=img.getContext('2d');
+    const [base,a,b]={outside:['#4d8f3c','#417d33','#5ea047'],concrete:['#d8d6cc','#cdcbc0','#e4e2da'],dirt:['#c7924f','#a5713a','#ead6ac'],grass:['#6cc24a','#55a63b','#93da63']}[type];
+    q.fillStyle=base;q.fillRect(0,0,32,32);
+    for(let i=0;i<(type==='concrete'?22:60);i++){q.fillStyle=i%3?a:b;q.fillRect(rnd()*30|0,rnd()*30|0,type==='dirt'?2:1,type==='grass'||type==='outside'?3:type==='dirt'?2:1);}}
+  const p=g.createPattern(img,'repeat');p.setTransform(new DOMMatrix().scale(img.width>64?1:3));g.imageSmoothingEnabled=false;return p;
+}
+function lines(p,angle,gap,col,width){ // stripes kept inside a shape
+  g.save();path(p);g.clip();g.translate(W/2,H/2);g.rotate(angle);g.strokeStyle=col;g.lineWidth=width;g.beginPath();
+  for(let a=-H;a<H;a+=gap){g.moveTo(a,-H);g.lineTo(a,H);}g.stroke();g.restore();
+}
+const RAISE=54;
+function building(p,wall,roof,dark,halves,angle,ridges){
+  // walls: every edge stretched from the ground up to the roof
+  p.forEach((a,i)=>{const b=p[(i+1)%p.length];shape([a,b,[b[0],b[1]-RAISE],[a[0],a[1]-RAISE]],wall,6);});
+  const up=q=>pts(q).map(([a,b])=>[a,b-RAISE]),top=p.map(([a,b])=>[a,b-RAISE]);
+  shape(top,roof,0);halves.forEach(h=>shape(up(h),dark,0));
+  lines(top,angle,30,'#00000030',6);
+  ridges.forEach(r=>{const [a,b]=up(r);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle='#33241c';g.lineWidth=20;g.stroke();g.strokeStyle='#dfe6ee';g.lineWidth=8;g.stroke();});
+  shape(top,null,22,'#f4efe4');shape(top.map(q=>q),null,7);
+}
+function paint(){
+  seed=7;g=ground.getContext('2d');g.lineJoin='round';
+  const art=t=>ART[t]&&images[t]?.complete?images[t]:null,fill=t=>texture(t,art(t));
+  g.fillStyle=fill('outside');g.fillRect(0,0,W,H);
+  shape(yard,fill('concrete'),0);lines(yard,0,190,'#00000018',4);lines(yard,Math.PI/2,190,'#00000018',4);
+  for(const p of of('dirt')){shape(p,fill('dirt'),18,'#6e4a28');
+    g.save();path(p);g.clip();for(let i=0;i<2600;i++){const a=rnd()*W,b=rnd()*H;g.fillStyle=['#8f8a80','#e9e3d6','#b8b0a2'][i%3];g.beginPath();g.ellipse(a,b,7,5,rnd()*3,0,7);g.fill();}g.restore();}
+  for(const p of of('grass')){shape(p,null,34,'#33241c');shape(p,null,22,'#f4efe4');shape(p,fill('grass'),6);}
+  for(const p of of('garden')){shape(p,'#6b4128',14);g.save();path(p);g.clip();for(let i=0;i<1400;i++){g.fillStyle=['#3f7d34','#5ea047','#8a5a38'][i%3];g.beginPath();g.arc(rnd()*W,rnd()*H,13,0,7);g.fill();}g.restore();}
+  // fence with posts
+  shape(yard,null,34);shape(yard,null,20,'#a8692f');
+  yard.forEach((a,i)=>{const b=yard[(i+1)%yard.length],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/110);
+    for(let k=0;k<n;k++){g.fillStyle='#c98a45';g.strokeStyle='#33241c';g.lineWidth=5;g.beginPath();g.rect(a[0]+(b[0]-a[0])*k/n-14,a[1]+(b[1]-a[1])*k/n-26,28,40);g.fill();g.stroke();}});
+  plant();
+  // soft shadows, then buildings on their own layer
+  for(const p of solid.slice(0,3)){g.save();g.translate(34,26);shape(p,'#00000033',0);g.restore();}
+  g=roofs.getContext('2d');g.clearRect(0,0,W,H);g.lineJoin='round';
+  building(of('roof')[0],'#e8d5b0','#6f88a8','#57708f',[
+    '770,262 925,178 1125,515 945,592 780,290','858,645 1030,562 1185,818 1015,915'],1.03,['925,180 1125,515','1030,562 1185,818']);
+  const deck=pts('1255,572 1300,548 1392,688 1340,712').map(([a,b])=>[a,b-RAISE]);shape(deck,'#b9824c',8);lines(deck,1.03,22,'#6e4a28',5);
+  building(of('garage')[0],'#d9d3c6','#b65344','#984236',['752,1125 1015,1108 1020,1236 762,1252'],0,['762,1252 1020,1236']);
+  building(of('shed')[0],'#9a6a42','#5f8f6a','#4d7857',[],.75,['1304,1268 1375,1382']);
+  // windows and doors on the walls that face us
+  for(const [a,b,door] of [[900,700,0],[955,835,1],[1090,870,0],[1240,775,0],[840,1388,0],[900,1386,1],[960,1384,0]]){
+    const x0=(a-LEFT)*SCALE,y0=(b-TOP)*SCALE;if(a===900&&b===700)continue;
+    g.fillStyle=door?'#8a4b2b':'#9fd8f0';g.strokeStyle='#33241c';g.lineWidth=5;g.beginPath();g.rect(x0-18,y0-(door?46:40),36,door?46:28);g.fill();g.stroke();}
+  g=ground.getContext('2d');g.drawImage(roofs,0,0);
+}
+// Flowers and grass: [x, y, width, height] of each one in the sheet. 0 to 3 are flowers
+const plants=new Image();plants.src=FILES.plants;
+const BOXES=[[0, 0, 69, 96], [69, 4, 61, 92], [130, 0, 67, 96], [197, 0, 61, 96], [258, 32, 41, 64], [299, 56, 76, 40], [375, 22, 62, 74], [437, 6, 42, 90]];
+function plant(){
+  if(!plants.complete||!plants.width){plants.onload=paint;return;}
+  seed=11;const placed=[];
+  function scatter(count,ok,kinds){
+    for(let n=0,t=0;n<count&&t<count*60;t++){
+      const a=rnd()*W,b=rnd()*H,kind=kinds[rnd()*kinds.length|0];
+      if(!ok(a,b)||placed.some(([p,q])=>Math.hypot(a-p,b-q)<110))continue;
+      placed.push([a,b]);n++;const [sx,sy,w,h]=BOXES[kind];
+      g.drawImage(plants,sx,sy,w,h,a-w/2,b-h,w,h);
+    }
+  }
+  const within=(p,a,b,m)=>[[0,0],[-m,0],[m,0],[0,-m-30],[0,m/2]].every(([i,j])=>inside(a+i,b+j,p));
+  for(const lawn of of('grass')){scatter(7,(a,b)=>within(lawn,a,b,45),[0,1,2,3]);scatter(16,(a,b)=>within(lawn,a,b,35),[4,5,6]);}
+  for(const bed of of('garden'))scatter(9,(a,b)=>within(bed,a,b,30),[0,1,2,3,6,7]);
+  scatter(110,(a,b)=>[[0,0],[-90,0],[90,0],[0,-110],[0,60]].every(([i,j])=>!inside(a+i,b+j,yard)&&!solid.some(p=>inside(a+i,b+j,p))),[0,1,2,3,4,5,6,6,7]);
+}
+const images={};
+for(const t in ART)if(ART[t]){images[t]=new Image();images[t].onload=paint;images[t].src=ART[t];}
+paint();
+
+const me={x:(1450-LEFT)*SCALE,y:(900-TOP)*SCALE,face:'down',step:0};
+const START={x:me.x,y:me.y};
+const free=(a,b)=>inside(a,b,yard)&&!solid.some(p=>inside(a,b,p));
+const blocked=(a,b)=>![[-18,-10],[18,-10],[-18,6],[18,6]].every(([i,j])=>free(a+i,b+j));
+
+// Controls: arrows or WASD, gamepad, or hold a finger or mouse where you want to go
+const keys=new Set();let touch=null;
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>{keys.clear();touch=null;});
+const at=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*VW/r.width,y:(e.clientY-r.top)*VH/r.height};};
+const point=e=>{touch=at(e);};
+c.addEventListener('pointerdown',e=>{const q=at(e);
+  if(screen==='play'){if(q.x<200&&q.y<90)clicked='Y';else touch=q;return;}
+  const row=ROWS_OF[screen].find((r,i)=>Math.abs(q.y-260-i*95)<45&&q.x>335&&q.x<860);if(row)clicked=row[0];});c.addEventListener('pointermove',e=>{if(touch)point(e);});
+addEventListener('pointerup',()=>touch=null);addEventListener('pointercancel',()=>touch=null);
+
+const cam=()=>({x:Math.max(0,Math.min(W-VW,me.x-VW/2)),y:Math.max(0,Math.min(H-VH,me.y-VH/2))});
+function input(){
+  const down=(...k)=>k.some(n=>keys.has(n));
+  let dx=down('arrowright','d')-down('arrowleft','a'),dy=down('arrowdown','s')-down('arrowup','w');
+  const p=[...navigator.getGamepads()].find(p=>p&&p.connected);
+  if(p){const b=i=>p.buttons[i]?.pressed?1:0;dx=dx||b(15)-b(14);dy=dy||b(13)-b(12);
+    if(!dx&&!dy&&Math.hypot(p.axes[0],p.axes[1])>.3){dx=p.axes[0];dy=p.axes[1];}}
+  if(touch&&!dx&&!dy){const v=cam(),a=touch.x+v.x-me.x,b=touch.y+v.y-(me.y-45);if(Math.hypot(a,b)>30){dx=a;dy=b;}}
+  const n=Math.hypot(dx,dy);return n?[dx/n,dy/n]:[0,0];
+}
+function update(dt){
+  const [dx,dy]=input();
+  if(!dx&&!dy){me.step=0;return;}
+  me.face=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  const nx=me.x+dx*330*dt,ny=me.y+dy*330*dt;
+  if(!blocked(nx,me.y))me.x=nx;
+  if(!blocked(me.x,ny))me.y=ny;
+  me.step+=dt*11;
+}
+// Piper. Sheet rows: front, side (facing right), back. Column 0 stands, 1 to 4 walk
+const sheet=new Image();sheet.src=FILES.piper;
+function piper(me){
+  const row={down:0,left:1,right:1,up:2}[me.face],col=me.step?1+Math.floor(me.step*.8)%4:0;
+  x.fillStyle='#0003';x.beginPath();x.ellipse(0,0,34,11,0,0,7);x.fill();
+  x.save();if(me.face==='left')x.scale(-1,1);
+  x.drawImage(sheet,col*130,row*240,130,240,-39,-140,78,144);
+  x.restore();
+}
+// ---- Menus: the same buttons as Piper's World ----
+const COL={A:'#3fae49',B:'#e0474c',X:'#2f7fe0',Y:'#e8a800'};
+let screen='menu',prev={},clicked=null,audio;
+let hero='piper';try{hero=localStorage.getItem('village-char')||'piper';}catch(e){}
+const uni=new Image();uni.src=FILES.unicorn;
+const UW=360,LEGS=[[.348,.547],[.566,.59],[.8,.596]];
+const ROWS_OF={menu:[['A','Start Game'],['X','Map Select'],['B','Change Character']],maps:[['A','Back Yard'],['Y','Back']]};
+function beep(f){try{audio=audio||new AudioContext();const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=f;v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(v).connect(audio.destination);o.start();o.stop(t+.15);}catch(e){}}
+function press(k){
+  if(screen==='play'){if(k!=='Y')return;screen='menu';}
+  else if(screen==='menu'){
+    if(k==='A')screen='play';else if(k==='X')screen='maps';
+    else if(k==='B'){hero=hero==='piper'?'unicorn':'piper';try{localStorage.setItem('village-char',hero);}catch(e){}}else return;
+  }else if(k==='A'){me.x=START.x;me.y=START.y;me.face='down';screen='play';}else if(k==='Y')screen='menu';else return;
+  touch=null;beep(660);
+}
+function buttons(){
+  const p=[...navigator.getGamepads()].find(p=>p&&p.connected),b=i=>!!p?.buttons[i]?.pressed;
+  const now={A:b(0)||keys.has('enter')||keys.has(' '),B:b(1)||keys.has('b'),X:b(2)||keys.has('x'),Y:b(3)||keys.has('y')};
+  const hit=clicked||Object.keys(now).find(k=>now[k]&&!prev[k]);prev=now;clicked=null;if(hit)press(hit);
+}
+function label(t,a,b,size){x.font=size+'px Verdana, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+  x.lineWidth=8;x.strokeStyle='#4b2a7a';x.strokeText(t,a,b);x.fillStyle='#fff';x.fillText(t,a,b);}
+function button(k,a,b,r){x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=COL[k];x.fill();x.lineWidth=4;x.strokeStyle='#fff';x.stroke();label(k,a,b,r<30?24:36);}
+function menus(t){
+  if(screen==='play'){button('Y',50,50,28);label('Menu',135,50,28);return;}
+  x.fillStyle='rgba(75,42,122,.9)';x.fillRect(250,80,780,560);
+  label(screen==='menu'?'Piper’s Village':'Map Select',640,145,52);
+  ROWS_OF[screen].forEach(([k,n],i)=>{button(k,380,260+i*95,38);label(n,640,260+i*95,36);});
+  if(screen==='menu'){x.save();x.translate(920,590);character({face:'down',step:0});x.restore();}
+}
+function unicorn(m){
+  const w=UW,h=220,k=.75;
+  x.fillStyle='#0003';x.beginPath();x.ellipse(0,0,55,13,0,0,7);x.fill();
+  x.save();if(m.face==='left')x.scale(-1,1);x.translate(-w*k/2,-h*k-Math.abs(Math.sin(m.step))*6);x.scale(k,k);
+  LEGS.forEach(([px,py],i)=>{x.save();x.translate(px*w,py*h);x.rotate(m.step?Math.sin(m.step+i*Math.PI)*.24:0);x.drawImage(uni,i*w,0,w,h,-px*w,-py*h,w,h);x.restore();});
+  x.drawImage(uni,3*w,0,w,h,0,0,w,h);x.restore();
+}
+const character=m=>hero==='piper'?piper(m):unicorn(m);
+let last=0;
+function frame(t){
+  buttons();if(screen==='play')update(Math.min(.05,(t-last)/1000));last=t;
+  const v=cam();
+  x.drawImage(ground,v.x,v.y,VW,VH,0,0,VW,VH);
+  x.save();x.translate(me.x-v.x,me.y-v.y);character(me);x.restore();
+  if(solid.some(p=>inside(me.x,me.y+RAISE,p))){x.globalAlpha=.55;x.drawImage(roofs,v.x,v.y,VW,VH,0,0,VW,VH);x.globalAlpha=1;}
+  menus(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

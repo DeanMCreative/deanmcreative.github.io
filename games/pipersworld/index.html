@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piper’s Worlds: Unicorn Castle v17</title>
+<title>Piper’s Worlds: Unicorn Castle v19</title>
 <style>html,body{margin:0;height:100%;background:#8fd3ff;overflow:hidden}#game{width:100%;height:100%}</style>
 </head>
 <body>
@@ -190,9 +190,9 @@ function sparkle(x,y){for(let i=0;i<10;i++){const a=i*Math.PI/5,o=pic('star',x,y
 function manual(dir,delta,jumpHeld,msg){
   const dt=Math.min(delta,40),{run=.4,lift=1,grav=.0026}=STAGES[stage-1];
   if(boing){
-    const t=boing.t=Math.min(1,boing.t+delta/900),y1=surface(safe);
-    player.x=boing.x+(safe-boing.x)*t;player.y=boing.y+(y1-boing.y)*t-420*Math.sin(Math.PI*t);
-    if(t===1){boing=null;air=false;vy=0;jump=null;sparkle(player.x,player.y-60);}
+    const t=boing.t=Math.min(1,boing.t+delta/900),{to,y:y1}=boing;
+    player.x=boing.x+(to-boing.x)*t;player.y=boing.y+(y1-boing.y)*t-420*Math.sin(Math.PI*t);
+    if(t===1){safe=state.x=to;save();boing=null;air=false;vy=0;jump=null;sparkle(player.x,player.y-60);}
     return;
   }
   const on=x=>{const c=land.filter(g=>x>g.a-25&&x<g.b+25);
@@ -213,7 +213,13 @@ function manual(dir,delta,jumpHeld,msg){
     const old=g?topOf(g,player.x-(dir||0)*dt*run):0;
     vy+=grav*dt;player.y+=vy*dt;
     if(vy>0&&g&&before<=Math.max(old,topOf(g,player.x))+30&&player.y>=topOf(g,player.x)){player.y=topOf(g,player.x);air=false;vy=0;save();}
-    if(player.y>G+110){boing={x:player.x,y:player.y,t:0};sweep();sparkle(player.x,G+40);}
+    if(player.y>G+110){
+      // carry her forward to the next platform (the gate still needs its key)
+      const next=land.filter(p=>p.b>player.x+25).sort((a,b)=>a.a-b.a)[0];
+      let to=next?Math.min(next.a+90,(next.a+next.b)/2):safe;
+      if(shut&&!state.key&&to>GATE-90)to=safe;
+      const y=next&&to!==safe?topOf(next,to):surface(to);
+      boing={x:player.x,y:player.y,t:0,to,y};sweep();sparkle(player.x,G+40);}
   }
   if(!air&&g){safe=Phaser.Math.Clamp(player.x,g.a+70,g.b-70);state.x=safe;}
   jump=air||null;
@@ -275,6 +281,8 @@ function create(){
   this.extra=this.input.keyboard.addKeys('ENTER,B,X,Y');
   armed=false;air=false;vy=0;safe=state.x;
   if(screen!=='play')showScreen(screen);
+  else{const c=s.add.circle(50,50,28,COL.Y).setStrokeStyle(4,0xffffff).setScrollFactor(0).setDepth(5).setInteractive({useHandCursor:true}).on('pointerdown',()=>pressed.Y=true);
+    txt(50,50,'Y','24px').setDepth(5).setScrollFactor(0);txt(135,50,'Menu','28px').setDepth(5).setScrollFactor(0);}
 }
 function update(time,delta){
   const pad=[...navigator.getGamepads()].find(p=>p&&p.connected),msg=s.children.getByName('msg');
@@ -283,6 +291,7 @@ function update(time,delta){
   const hit=Object.keys(K).find(k=>pressed[k]||(K[k]&&!prev[k]));
   prev=K;for(const k in pressed)delete pressed[k];
   for(const o of tufts)o.visible=Math.abs(o.x-player.x)<1600;
+  if(screen==='play'&&hit==='Y'){screen='menu';beep(660);s.scene.restart();return;}
   if(screen!=='play'){if(hit){beep(660);press(hit);}return;}
   if(!K.A)armed=true;
   hud.setText('★ '+state.got.length+' / '+STARS.length+(state.key?'   🔑':''));
